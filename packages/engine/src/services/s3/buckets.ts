@@ -9,7 +9,7 @@ import type { BucketProps, ObjectProps } from "./types";
 
 // AWS rule: 3-63 chars, lowercase letters, digits, "." and "-", starting and ending with a letter or digit.
 const BUCKET_NAME = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/;
-const bucketParams = fromSchema(z.object({ Bucket: z.string() }));
+const bucketParams = fromSchema(z.strictObject({ Bucket: z.string() }));
 
 const CreateBucket = defineAction({
   iamAction: "s3:CreateBucket",
@@ -41,8 +41,9 @@ const DeleteBucket = defineAction({
 
 const ListBuckets = defineAction({
   iamAction: "s3:ListAllMyBuckets",
-  parse: fromSchema(z.object({})),
-  resource: () => "*",
+  parse: fromSchema(z.strictObject({})),
+  // AWS docs grant this on "arn:aws:s3:::*"; a policy that says "*" still matches this value.
+  resource: () => "arn:aws:s3:::*",
   run: (state) => {
     const Buckets = listResources(state, "s3:bucket")
       .map((b) => b.props as BucketProps)

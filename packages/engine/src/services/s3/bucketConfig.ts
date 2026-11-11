@@ -12,11 +12,17 @@ import type { BucketProps } from "./types";
 const withBucket = (state: State, props: BucketProps): State =>
   withResource(state, { id: bucketId(props.name), type: "s3:bucket", props });
 
-const bucketParams = fromSchema(z.object({ Bucket: z.string() }));
-const putPolicyParams = fromSchema(z.object({ Bucket: z.string(), Policy: z.unknown() })); // object or JSON text
-const putPabParams = fromSchema(z.object({
+const bucketParams = fromSchema(z.strictObject({ Bucket: z.string() }));
+const putPolicyParams = fromSchema(z.strictObject({ Bucket: z.string(), Policy: z.unknown() })); // object or JSON text
+const putPabParams = fromSchema(z.strictObject({
   Bucket: z.string(),
-  PublicAccessBlockConfiguration: z.object({ BlockPublicPolicy: z.boolean().optional(), RestrictPublicBuckets: z.boolean().optional() }),
+  PublicAccessBlockConfiguration: z.strictObject({
+    BlockPublicPolicy: z.boolean().optional(),
+    RestrictPublicBuckets: z.boolean().optional(),
+    // Accepted so the four-flag config from AWS docs works; the lab has no ACLs, so both are no-ops.
+    BlockPublicAcls: z.boolean().optional(),
+    IgnorePublicAcls: z.boolean().optional(),
+  }),
 }));
 
 function parsePolicy(policy: unknown): { ok: true; doc: unknown } | { ok: false } {

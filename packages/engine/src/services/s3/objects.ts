@@ -9,9 +9,9 @@ import { getBucket, noSuchBucket } from "./lookup";
 import { MAX_KEY_BYTES, MAX_OBJECT_BODY_BYTES, type ObjectProps } from "./types";
 
 // Parsers are declared up front: built inline, TypeScript cannot infer the action's param type.
-const objectParams = fromSchema(z.object({ Bucket: z.string(), Key: z.string().min(1) }));
+const objectParams = fromSchema(z.strictObject({ Bucket: z.string(), Key: z.string().min(1) }));
 const putParams = fromSchema(
-  z.object({
+  z.strictObject({
     Bucket: z.string(),
     Key: z.string().min(1),
     Body: z.string().optional(),
@@ -23,7 +23,7 @@ const putParams = fromSchema(
     path: ["Body"],
   }),
 );
-const listParams = fromSchema(z.object({ Bucket: z.string(), Prefix: z.string().optional() }));
+const listParams = fromSchema(z.strictObject({ Bucket: z.string(), Prefix: z.string().optional() }));
 
 const PutObject = defineAction({
   iamAction: "s3:PutObject",

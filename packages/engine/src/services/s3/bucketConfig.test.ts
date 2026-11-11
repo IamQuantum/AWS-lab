@@ -64,3 +64,13 @@ it("policy commands report NoSuchBucket and do not mutate a frozen input", () =>
   const s = deepFreeze(base);
   expect(call(s, "PutBucketPolicy", { Bucket: "reports", Policy: readOnly }).ok).toBe(true);
 });
+
+// Review fix 3: the four-flag configuration from AWS docs is accepted; the ACL flags are no-ops (the lab has no ACLs).
+it("PutPublicAccessBlock accepts the four-flag config from AWS docs but refuses unknown flags", () => {
+  const four = { BlockPublicAcls: true, IgnorePublicAcls: true, BlockPublicPolicy: false, RestrictPublicBuckets: true };
+  const put = call(base, "PutPublicAccessBlock", { Bucket: "reports", PublicAccessBlockConfiguration: four });
+  expect(call(put.state, "GetPublicAccessBlock", { Bucket: "reports" })).toMatchObject({ ok: true,
+    result: { PublicAccessBlockConfiguration: { BlockPublicPolicy: false, RestrictPublicBuckets: true } } });
+  const odd = call(base, "PutPublicAccessBlock", { Bucket: "reports", PublicAccessBlockConfiguration: { BlockEverything: true } });
+  expect(odd.ok === false && odd.error.code).toBe("NotSupportedInLab");
+});

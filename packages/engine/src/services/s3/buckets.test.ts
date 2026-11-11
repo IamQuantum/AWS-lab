@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { createState } from "../../state";
-import { addBucket, addObject, addRole } from "../../testing/builders";
+import { addBucket, addObject, addRole, allow, policy } from "../../testing/builders";
 import { call } from "../../testing/call";
 import { deepFreeze } from "../../testing/deepFreeze";
 
@@ -52,4 +52,16 @@ it("DeleteBucket ignores objects of a similarly named bucket", () => {
   expect(r.ok && r.state.resources["bucket:logs"]).toBeUndefined();
   expect(r.ok && r.state.resources["bucket:logs-2"]).toBeDefined();
   expect(r.ok && r.events).toEqual([{ type: "s3:BucketDeleted", resourceId: "bucket:logs", clock: 0 }]);
+});
+
+// Review fix 2: the policy shape AWS docs show for listing buckets.
+it("a role allowed s3:ListAllMyBuckets on arn:aws:s3:::* can list buckets", () => {
+  const s = addRole(addBucket(createState(), "reports"), "app", [policy(allow("s3:ListAllMyBuckets", "arn:aws:s3:::*"))]);
+  expect(call(s, "ListBuckets", {}, "role:app").ok).toBe(true);
+});
+// Review fix 3: params the lab does not model are refused, never silently dropped.
+it("an unmodeled param such as ACL is NotSupportedInLab and names the param", () => {
+  const r = call(createState(), "CreateBucket", { Bucket: "site", ACL: "public-read" });
+  expect(r.ok === false && r.error.code).toBe("NotSupportedInLab");
+  expect(r.ok === false && r.error.message).toContain("ACL");
 });
