@@ -6,7 +6,8 @@ import { ok } from "./result";
 import { fromSchema } from "./services/params";
 import { defineAction, type ServiceRegistry } from "./services/types";
 import { createState, withResource } from "./state";
-import { addRole, allow, policy } from "./testing/builders";
+import { addBucket, addObject, addRole, allow, policy } from "./testing/builders";
+import { call } from "./testing/call";
 import { deepFreeze } from "./testing/deepFreeze";
 import type { Command } from "./types";
 
@@ -55,4 +56,28 @@ it("an authorized command runs, returns a new state and events, and does not mut
 it("a role is allowed once its policy allows the action", () => {
   const s = addRole(createState(), "app", [policy(allow("s3:ListAllMyBuckets", "*"))]);
   expect(execute(s, cmd({ actor: "role:app" }), registry).ok).toBe(true);
+});
+
+// Review fix 1: callers must not share objects with engine state (undo snapshots, rule 2).
+it("a policy object edited by the caller after PutBucketPolicy does not change state or make execute throw", () => {
+  const pol = policy(allow("s3:GetObject", "arn:aws:s3:::reports/*", "*"));
+  const s0 = addObject(addBucket(createState(), "reports", { blockPublicPolicy: false, restrictPublicBuckets: false }), "reports", "k", "x");
+  const put = call(s0, "PutBucketPolicy", { Bucket: "reports", Policy: pol });
+  (pol.Statement as { Action: unknown }[])[0].Action = 42;
+  expect(() => call(put.state, "GetObject", { Bucket: "reports", Key: "k" }, "anonymous")).not.toThrow();
+  expect(call(put.state, "GetObject", { Bucket: "reports", Key: "k" }, "anonymous").ok).toBe(true);
+});
+it("editing a returned result does not change state", () => {
+  const put = call(addBucket(createState(), "reports"), "PutObject", { Bucket: "reports", Key: "k", Body: "x", Metadata: { a: "1" } });
+  const got = call(put.state, "GetObject", { Bucket: "reports", Key: "k" });
+  if (!got.ok) throw new Error("GetObject failed");
+  (got.result as { Metadata: Record<string, string> }).Metadata.a = "HACK";
+  const again = call(put.state, "GetObject", { Bucket: "reports", Key: "k" });
+  expect(again.ok && (again.result as { Metadata: Record<string, string> }).Metadata).toEqual({ a: "1" });
+});
+it("params that cannot be copied (a function) are InvalidArgument, not a throw", () => {
+  const s = createState();
+  const r = execute(s, cmd({ params: { Bucket: () => "x" } }), registry);
+  expect(r.ok === false && r.error.code).toBe("InvalidArgument");
+  expect(r.state).toBe(s);
 });

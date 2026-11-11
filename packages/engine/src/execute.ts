@@ -11,7 +11,14 @@ export function execute(state: State, command: Command, registry: ServiceRegistr
   const def = service && Object.hasOwn(service.actions, command.action) ? service.actions[command.action] : undefined;
   if (!def) return fail(state, "NotSupportedInLab", `${command.service}:${command.action} is not supported in this lab.`);
 
-  const parsed = def.parse(command.params);
+  // Copy params in and the result out, so the caller never shares an object with state (undo snapshots stay intact).
+  let params: Record<string, unknown>;
+  try {
+    params = structuredClone(command.params);
+  } catch {
+    return fail(state, "InvalidArgument", "params must be plain data (no functions or class instances).");
+  }
+  const parsed = def.parse(params);
   if (!parsed.ok) return fail(state, parsed.error.code, parsed.error.message, parsed.error.details);
 
   const arn = def.resource(parsed.value);
@@ -20,5 +27,6 @@ export function execute(state: State, command: Command, registry: ServiceRegistr
     const who = actorArn(state, command.actor) ?? command.actor;
     return fail(state, "AccessDenied", `User: ${who} is not authorized to perform: ${def.iamAction} on resource: ${arn} (${decision.message})`, decision);
   }
-  return def.run(state, parsed.value, command.actor);
+  const result = def.run(state, parsed.value, command.actor);
+  return result.ok ? { ...result, result: structuredClone(result.result) } : result;
 }
