@@ -4,6 +4,7 @@ import { getResource, listResources, withResource, withoutResource } from "../..
 import { fromSchema } from "../params";
 import { defineAction, type ErasedAction } from "../types";
 import { bucketArn, bucketId } from "./arn";
+import { getBucket, noSuchBucket } from "./lookup";
 import type { BucketProps, ObjectProps } from "./types";
 
 // AWS rule: 3-63 chars, lowercase letters, digits, "." and "-", starting and ending with a letter or digit.
@@ -29,8 +30,8 @@ const DeleteBucket = defineAction({
   parse: bucketParams,
   resource: (p) => bucketArn(p.Bucket),
   run: (state, { Bucket }) => {
+    if (!getBucket(state, Bucket)) return noSuchBucket(state, Bucket);
     const id = bucketId(Bucket);
-    if (!getResource(state, id)) return fail(state, "NoSuchBucket", `The bucket "${Bucket}" does not exist.`);
     // Compare the bucket field, not the ID prefix: "object:logs-2/..." also starts with "object:logs".
     const hasObjects = listResources(state, "s3:object").some((o) => (o.props as ObjectProps).bucket === Bucket);
     if (hasObjects) return fail(state, "BucketNotEmpty", `The bucket "${Bucket}" is not empty. Delete its objects first.`);
