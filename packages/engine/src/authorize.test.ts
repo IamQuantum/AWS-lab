@@ -1,8 +1,10 @@
 import { expect, it } from "vitest";
 import { authorize } from "./authorize";
-import { ANONYMOUS_ACTOR, USER_ACTOR, roleArn } from "./identity";
+import { ANONYMOUS_ACTOR, USER_ACTOR } from "./identity";
+import { roleArn } from "./services/iam/arn";
+import type { RoleProps } from "./services/iam/types";
 import { createState } from "./state";
-import { addBucket, addRole, allow, deny, policy } from "./testing/builders";
+import { addBucket, addManagedPolicy, addRole, allow, deny, policy } from "./testing/builders";
 import type { State } from "./types";
 
 const R = "arn:aws:s3:::reports";
@@ -63,4 +65,31 @@ it("a public Deny still applies when RestrictPublicBuckets is on", () => {
 it("the decision explains itself", () => {
   const d = get(addRole(createState(), "app"), "role:app");
   expect(d.message).toMatch(/default deny/i);
+});
+
+it("an attached managed policy grants access and the trace names it", () => {
+  let s = addRole(createState(), "app");
+  s = addManagedPolicy(s, "ReadReports", policy(allow("s3:GetObject", `${R}/*`)), ["app"]);
+  const d = get(s, "role:app");
+  expect(d).toMatchObject({ allowed: true, reasonCode: "IDENTITY_ALLOW" });
+  expect(d.trace).toContainEqual({ source: "identity", owner: "role:app", policy: "policy:ReadReports", statementIndex: 0, effect: "Allow" });
+});
+it("a managed policy that is not attached grants nothing", () => {
+  const s = addManagedPolicy(addRole(createState(), "app"), "ReadReports", policy(allow("s3:GetObject", `${R}/*`)));
+  expect(get(s, "role:app").reasonCode).toBe("DEFAULT_DENY");
+});
+it("a Deny in a managed policy beats an inline Allow", () => {
+  let s = addRole(createState(), "app", [policy(allow("s3:*", "*"))]);
+  s = addManagedPolicy(s, "NoReports", policy(deny("s3:GetObject", `${R}/*`)), ["app"]);
+  expect(get(s, "role:app").reasonCode).toBe("EXPLICIT_DENY");
+});
+it("statement indexes count within each policy", () => {
+  const s = addRole(createState(), "app", [policy(allow("s3:PutObject", "*")), policy(allow("s3:GetObject", `${R}/*`))]);
+  expect(get(s, "role:app").trace).toContainEqual({ source: "identity", owner: "role:app", policy: "inline-1", statementIndex: 0, effect: "Allow" });
+});
+it("an attached policy that no longer exists is skipped, not thrown", () => {
+  const s = addRole(createState(), "app");
+  const stale = { ...s, resources: { ...s.resources, "role:app": { ...s.resources["role:app"],
+    props: { ...(s.resources["role:app"].props as RoleProps), attachedPolicies: ["Gone"] } } } };
+  expect(get(stale, "role:app").reasonCode).toBe("DEFAULT_DENY");
 });

@@ -1,5 +1,6 @@
 // Test helpers: put resources straight into state, skipping execute(), to set up a scene in one line.
-import { roleId, type RoleProps } from "../identity";
+import { policyId, roleId } from "../services/iam/arn";
+import type { ManagedPolicyProps, RoleProps } from "../services/iam/types";
 import type { PolicyDocument, PolicyStatement, Principal } from "../policy";
 import { bucketId, objectId } from "../services/s3/arn";
 import type { BucketProps, ObjectProps } from "../services/s3/types";
@@ -19,9 +20,30 @@ export function addObject(state: State, bucket: string, key: string, body: strin
   return withResource(state, { id: objectId(bucket, key), type: "s3:object", props });
 }
 
-export function addRole(state: State, name: string, inlinePolicies: PolicyDocument[] = []): State {
-  const props: RoleProps = { name, inlinePolicies };
+export const EC2_TRUST: PolicyDocument = {
+  Version: "2012-10-17",
+  Statement: [{ Effect: "Allow", Principal: { Service: "ec2.amazonaws.com" }, Action: "sts:AssumeRole" }],
+};
+
+// Inline policies are given as a list and stored as "inline-0", "inline-1", ...
+export function addRole(state: State, name: string, inlinePolicies: PolicyDocument[] = [], trustPolicy = EC2_TRUST): State {
+  const props: RoleProps = {
+    name, trustPolicy, attachedPolicies: [], createdAt: state.clock,
+    inlinePolicies: Object.fromEntries(inlinePolicies.map((doc, i) => [`inline-${i}`, doc])),
+  };
   return withResource(state, { id: roleId(name), type: "iam:role", props });
+}
+
+// Adds a customer-managed policy and attaches it to each named (existing) role.
+export function addManagedPolicy(state: State, name: string, document: PolicyDocument, attachTo: string[] = []): State {
+  const props: ManagedPolicyProps = { name, document, createdAt: state.clock };
+  let s = withResource(state, { id: policyId(name), type: "iam:policy", props });
+  for (const roleName of attachTo) {
+    const role = s.resources[roleId(roleName)];
+    const rp = role.props as RoleProps;
+    s = withResource(s, { ...role, props: { ...rp, attachedPolicies: [...rp.attachedPolicies, name] } });
+  }
+  return s;
 }
 
 const statement = (Effect: "Allow" | "Deny") =>

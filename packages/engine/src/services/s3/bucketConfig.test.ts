@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { roleArn } from "../../identity";
+import { roleArn } from "../iam/arn";
 import { createState } from "../../state";
 import { addBucket, allow, deny, policy } from "../../testing/builders";
 import { call } from "../../testing/call";

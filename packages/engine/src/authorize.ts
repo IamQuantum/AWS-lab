@@ -1,6 +1,8 @@
-import { USER_ACTOR, actorArn, type RoleProps } from "./identity";
-import { isPublicPrincipal, principalMatches, statementMatches, statementsOf, type PolicyStatement } from "./policy";
+import { USER_ACTOR, actorArn } from "./identity";
+import { isPublicPrincipal, principalMatches, statementMatches, statementsOf, type PolicyDocument, type PolicyStatement } from "./policy";
 import { resourcePolicyFor } from "./resourcePolicy";
+import { policyId } from "./services/iam/arn";
+import type { ManagedPolicyProps, RoleProps } from "./services/iam/types";
 import { getResource } from "./state";
 import type { State } from "./types";
 
@@ -8,13 +10,14 @@ export type AuthReasonCode = "ADMIN" | "EXPLICIT_DENY" | "IDENTITY_ALLOW" | "RES
 export type AuthTraceEntry = {
   source: "identity" | "resource";
   owner: string;
-  statementIndex: number;
+  policy?: string; // identity entries: the inline policy name or the managed policy ID ("policy:<name>")
+  statementIndex: number; // position within that one policy
   effect: "Allow" | "Deny";
   ignored?: "RestrictPublicBuckets";
 };
 export type AuthDecision = { allowed: boolean; reasonCode: AuthReasonCode; message: string; trace: AuthTraceEntry[] };
 
-type Candidate = { source: AuthTraceEntry["source"]; owner: string; statementIndex: number; statement: PolicyStatement };
+type Candidate = { source: AuthTraceEntry["source"]; owner: string; policy?: string; statementIndex: number; statement: PolicyStatement };
 
 // The one permission path. Every command, diagram line and lab check asks this function.
 export function authorize(state: State, actor: string, action: string, resourceArn: string): AuthDecision {
@@ -26,7 +29,10 @@ export function authorize(state: State, actor: string, action: string, resourceA
   for (const c of candidates(state, actor, resource)) {
     if (!statementMatches(c.statement, action, resourceArn)) continue;
     if (c.source === "resource" && (c.statement.Principal === undefined || !principalMatches(c.statement.Principal, arn))) continue;
-    const entry: AuthTraceEntry = { source: c.source, owner: c.owner, statementIndex: c.statementIndex, effect: c.statement.Effect };
+    const entry: AuthTraceEntry = {
+      source: c.source, owner: c.owner, ...(c.policy !== undefined && { policy: c.policy }),
+      statementIndex: c.statementIndex, effect: c.statement.Effect,
+    };
     const restricted = resource?.restrictPublicBuckets ?? false;
     if (c.source === "resource" && entry.effect === "Allow" && restricted && isPublicPrincipal(c.statement.Principal)) {
       trace.push({ ...entry, ignored: "RestrictPublicBuckets" });
@@ -51,8 +57,14 @@ function candidates(state: State, actor: string, resource: ReturnType<typeof res
   const out: Candidate[] = [];
   const role = getResource(state, actor);
   if (role?.type === "iam:role") {
-    (role.props as RoleProps).inlinePolicies.flatMap(statementsOf).forEach((statement, statementIndex) =>
-      out.push({ source: "identity", owner: role.id, statementIndex, statement }));
+    const props = role.props as RoleProps;
+    const addPolicy = (policy: string, doc: PolicyDocument) =>
+      statementsOf(doc).forEach((statement, statementIndex) => out.push({ source: "identity", owner: role.id, policy, statementIndex, statement }));
+    for (const [name, doc] of Object.entries(props.inlinePolicies)) addPolicy(name, doc);
+    for (const name of props.attachedPolicies) {
+      const managed = getResource(state, policyId(name)); // a stale name (policy gone) is skipped
+      if (managed?.type === "iam:policy") addPolicy(managed.id, (managed.props as ManagedPolicyProps).document);
+    }
   }
   if (resource) {
     statementsOf(resource.document).forEach((statement, statementIndex) =>
