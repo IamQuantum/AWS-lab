@@ -46,3 +46,8 @@ it("the Terminal tab says it arrives in phase 3", async () => {
   await userEvent.click(screen.getByRole("tab", { name: "Terminal" }));
   expect(screen.getByText("The terminal arrives in phase 3.")).toBeInTheDocument();
 });
+it("the Action list offers every S3 and IAM form", () => {
+  render(<ConsoleTabs />);
+  const options = screen.getAllByRole("option").map((o) => o.textContent);
+  expect(options).toEqual(expect.arrayContaining(["S3 · Create bucket", "IAM · Create role", "IAM · Inline policy", "IAM · Create and attach policy"]));
+});
