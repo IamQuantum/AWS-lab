@@ -27,3 +27,8 @@ export function createLabStore(initial: State = createState()) {
 
 export const labStore = createLabStore();
 export const useLab = <T,>(select: (s: LabStore) => T): T => useStore(labStore, select);
+
+// Start an empty lab (tests now; the Reset button in phase 4).
+export function resetLab(state: State = createState()): void {
+  labStore.setState({ state, connections: connections(state), lastResult: null });
+}
