@@ -22,3 +22,23 @@ it("is case-sensitive unless ignoreCase is set", () => {
   expect(wildcardMatch("S3:GetObject", "s3:getobject")).toBe(false);
   expect(wildcardMatch("S3:GetObject", "s3:getobject", { ignoreCase: true })).toBe(true);
 });
+
+it.each([
+  ["a**b", "ab", true], ["**", "", true], ["*?", "", false], ["?*", "x", true],
+  ["a*b*c", "abxxbxc", true], ["a*b*c", "acb", false],
+])("wildcardMatch(%s, %s) is %s (star cases)", (p, v, expected) => { expect(wildcardMatch(p, v)).toBe(expected); });
+it("stays fast on a pattern with many wildcards", () => {
+  const t0 = performance.now();
+  expect(wildcardMatch(`arn:aws:s3:::logs/${"*a".repeat(20)}*b`, `arn:aws:s3:::logs/${"a".repeat(1000)}`)).toBe(false);
+  expect(performance.now() - t0).toBeLessThan(50);
+});
+
+it.each([
+  ["a**b", "ab", true], ["**", "", true], ["*?", "", false], ["?*", "x", true],
+  ["a*b*c", "abxxbxc", true], ["a*b*c", "acb", false],
+])("wildcardMatch(%s, %s) is %s (star cases)", (p, v, expected) => { expect(wildcardMatch(p, v)).toBe(expected); });
+it("stays fast on a pattern with many wildcards", () => {
+  const t0 = performance.now();
+  expect(wildcardMatch(`arn:aws:s3:::logs/${"*a".repeat(20)}*b`, `arn:aws:s3:::logs/${"a".repeat(1000)}`)).toBe(false);
+  expect(performance.now() - t0).toBeLessThan(50);
+});
