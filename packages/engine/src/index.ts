@@ -10,3 +10,4 @@ export { fromSchema } from "./services/params";
 export { connections, type Access, type Connection } from "./connections";
 export type { BucketProps, ObjectProps } from "./services/s3/types";
 export type { ManagedPolicyProps, RoleProps } from "./services/iam/types";
+export { bucketArn, bucketId, objectArn, objectId } from "./services/s3/arn";

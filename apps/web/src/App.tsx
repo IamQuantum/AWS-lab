@@ -1,8 +1,16 @@
+import { useCallback, useState } from "react";
 import { ConsoleTabs } from "@/console/ConsoleTabs";
+import { DetailsSheet } from "@/details/DetailsSheet";
 import { Diagram } from "@/diagram/Diagram";
 import { LabLayout } from "@/layout/LabLayout";
 
 export default function App() {
-  // Selecting a node opens the details drawer in Task 9.
-  return <LabLayout diagram={<Diagram onSelect={() => {}} />} tabs={<ConsoleTabs />} />;
+  const [selected, setSelected] = useState<string | null>(null);
+  const close = useCallback(() => setSelected(null), []);
+  return (
+    <>
+      <LabLayout diagram={<Diagram onSelect={setSelected} />} tabs={<ConsoleTabs />} />
+      <DetailsSheet resourceId={selected} onClose={close} />
+    </>
+  );
 }
