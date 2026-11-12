@@ -1,18 +1,14 @@
-import { listResources, type BucketProps } from "@aws-lab/engine";
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { useLab } from "@/store/labStore";
 import { CommandForm, Field } from "./CommandForm";
+import { bucketPolicyExample } from "./examples";
+import { useBucketNames, useRoleNames } from "./useNames";
 
-// Select the whole state, then derive: a selector that builds a new array each read would re-render forever.
-export function useBucketNames(): string[] {
-  const state = useLab((s) => s.state);
-  return useMemo(() => listResources(state, "s3:bucket").map((b) => (b.props as BucketProps).name).sort(), [state]);
-}
 
 function BucketSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const names = useBucketNames();
@@ -57,6 +53,8 @@ export function PutObjectForm() {
 export function PutBucketPolicyForm() {
   const [bucket, setBucket] = useState("");
   const [policy, setPolicy] = useState("");
+  const [firstBucket] = useBucketNames();
+  const [firstRole] = useRoleNames();
   return (
     <CommandForm title="Bucket policy" submitLabel="Save bucket policy"
       // Sent as text: the engine parses it and reports JSON mistakes itself.
@@ -65,6 +63,12 @@ export function PutBucketPolicyForm() {
       <Field label="Policy JSON">
         {(id) => <Textarea id={id} required value={policy} onChange={(e) => setPolicy(e.target.value)} rows={8} spellCheck={false} className="font-mono text-xs" />}
       </Field>
+      <div>
+        <Button type="button" variant="outline" size="xs"
+          onClick={() => setPolicy(bucketPolicyExample(bucket || firstBucket || "my-bucket", firstRole ?? "app"))}>
+          Insert example
+        </Button>
+      </div>
     </CommandForm>
   );
 }
