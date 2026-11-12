@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isPublicPrincipal, statementsOf, toArray, validatePolicyDocument, type PolicyDocument } from "../../policy";
+import { isPublicPrincipal, readPolicyDocument, statementsOf, toArray } from "../../policy";
 import { fail, ok } from "../../result";
 import { withResource } from "../../state";
 import type { State } from "../../types";
@@ -25,15 +25,6 @@ const putPabParams = fromSchema(z.strictObject({
   }),
 }));
 
-function parsePolicy(policy: unknown): { ok: true; doc: unknown } | { ok: false } {
-  if (typeof policy !== "string") return { ok: true, doc: policy };
-  try {
-    return { ok: true, doc: JSON.parse(policy) };
-  } catch {
-    return { ok: false };
-  }
-}
-
 const PutBucketPolicy = defineAction({
   iamAction: "s3:PutBucketPolicy",
   parse: putPolicyParams,
@@ -41,14 +32,12 @@ const PutBucketPolicy = defineAction({
   run: (state, { Bucket, Policy }) => {
     const bucket = getBucket(state, Bucket);
     if (!bucket) return noSuchBucket(state, Bucket);
-    const parsed = parsePolicy(Policy);
-    if (!parsed.ok) return fail(state, "MalformedPolicy", "Policy is not valid JSON.");
-    const invalid = validatePolicyDocument(parsed.doc, "resource");
-    if (invalid) return fail(state, invalid.code, invalid.message);
-    const doc = parsed.doc as PolicyDocument;
+    const read = readPolicyDocument(Policy, "resource");
+    if (!read.ok) return fail(state, read.error.code, read.error.message);
+    const doc = read.doc;
     const arn = bucketArn(Bucket);
     // A bucket policy may only talk about this bucket and its objects; "reports-evil" must not pass for "reports".
-    const inScope = statementsOf(doc).every((s) => toArray(s.Resource).every((r) => r === arn || r.startsWith(`${arn}/`)));
+    const inScope = statementsOf(doc).every((s) => toArray(s.Resource ?? []).every((r) => r === arn || r.startsWith(`${arn}/`)));
     if (!inScope) return fail(state, "MalformedPolicy", "Policy has invalid resource");
     const grantsPublic = statementsOf(doc).some((s) => s.Effect === "Allow" && isPublicPrincipal(s.Principal));
     if (bucket.blockPublicPolicy && grantsPublic) {

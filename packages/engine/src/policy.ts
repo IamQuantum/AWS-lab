@@ -1,16 +1,16 @@
 import { ACCOUNT_ID, type EngineError } from "./types";
 import { wildcardMatch } from "./util/wildcard";
 
-export type Principal = "*" | { AWS: string | string[] };
+export type Principal = "*" | { AWS?: string | string[]; Service?: string | string[] };
 export type PolicyStatement = {
   Sid?: string;
   Effect: "Allow" | "Deny";
   Action: string | string[];
-  Resource: string | string[];
+  Resource?: string | string[]; // absent only in trust policies
   Principal?: Principal;
 };
 export type PolicyDocument = { Version?: string; Statement: PolicyStatement | PolicyStatement[] };
-export type PolicyKind = "identity" | "resource"; // identity = attached to a role, resource = bucket policy
+export type PolicyKind = "identity" | "resource" | "trust"; // role permissions, bucket policy, who may assume a role
 
 const VERSIONS = ["2012-10-17", "2008-10-17"];
 const UNSUPPORTED_KEYS = ["NotAction", "NotResource", "NotPrincipal", "Condition"];
@@ -55,10 +55,25 @@ function validateStatement(s: unknown, kind: PolicyKind): EngineError | null {
   if (unknown) return malformed(`unknown key ${unknown}.`);
   if (s.Effect !== "Allow" && s.Effect !== "Deny") return malformed('Effect must be "Allow" or "Deny".');
   if (!isStringList(s.Action)) return malformed("Action must be a non-empty string or list of strings.");
+  if (kind === "trust") return validateTrustStatement(s);
   if (!isStringList(s.Resource)) return malformed("Resource must be a non-empty string or list of strings.");
   if (kind === "identity" && s.Principal !== undefined) return malformed("identity policies cannot have a Principal.");
   if (kind === "resource" && !isValidPrincipal(s.Principal)) {
     return malformed('bucket policies need a Principal: "*" or { "AWS": "<arn>" }.');
+  }
+  return null;
+}
+
+// A trust policy says who may become the role: no Resource (the role is the resource), only sts:AssumeRole.
+function validateTrustStatement(s: Record<string, unknown>): EngineError | null {
+  if (s.Resource !== undefined) return malformed("trust policies cannot have a Resource.");
+  const p = s.Principal;
+  const keys = isObject(p) ? Object.keys(p) : [];
+  if (keys.length !== 1 || !["AWS", "Service"].includes(keys[0]) || !isStringList((p as Record<string, unknown>)[keys[0]])) {
+    return malformed('trust policies need a Principal: { "Service": "ec2.amazonaws.com" } or { "AWS": "<arn>" }.');
+  }
+  if (!toArray(s.Action as string | string[]).every((a) => a.toLowerCase() === "sts:assumerole")) {
+    return malformed("trust policies may only allow sts:AssumeRole.");
   }
   return null;
 }
@@ -69,13 +84,13 @@ function isValidPrincipal(p: unknown): boolean {
 
 export function isPublicPrincipal(principal: Principal | undefined): boolean {
   if (principal === undefined) return false;
-  return principal === "*" || toArray(principal.AWS).includes("*");
+  return principal === "*" || toArray(principal.AWS ?? []).includes("*");
 }
 
 // actorArn is null for anonymous callers, who match only "*".
 export function principalMatches(principal: Principal, actorArn: string | null): boolean {
   if (principal === "*") return true;
-  return toArray(principal.AWS).some((p) => {
+  return toArray(principal.AWS ?? []).some((p) => { // Service principals match no actor until phase 3
     if (p === "*") return true;
     if (actorArn === null) return false;
     if (p === ACCOUNT_ROOT) return actorArn.startsWith(`arn:aws:iam::${ACCOUNT_ID}:`);
@@ -87,6 +102,23 @@ export function principalMatches(principal: Principal, actorArn: string | null):
 export function statementMatches(statement: PolicyStatement, action: string, resourceArn: string): boolean {
   return (
     toArray(statement.Action).some((a) => wildcardMatch(a, action, { ignoreCase: true })) &&
-    toArray(statement.Resource).some((r) => wildcardMatch(r, resourceArn))
+    toArray(statement.Resource ?? []).some((r) => wildcardMatch(r, resourceArn))
   );
+}
+
+// Policy as an object or as JSON text (the way learners paste it), parsed and validated.
+export function readPolicyDocument(
+  input: unknown,
+  kind: PolicyKind,
+): { ok: true; doc: PolicyDocument } | { ok: false; error: EngineError } {
+  let doc = input;
+  if (typeof input === "string") {
+    try {
+      doc = JSON.parse(input);
+    } catch {
+      return { ok: false, error: malformed("Policy is not valid JSON.") };
+    }
+  }
+  const error = validatePolicyDocument(doc, kind);
+  return error ? { ok: false, error } : { ok: true, doc: doc as PolicyDocument };
 }

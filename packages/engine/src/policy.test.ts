@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { isPublicPrincipal, principalMatches, statementMatches, statementsOf, validatePolicyDocument, type PolicyStatement } from "./policy";
+import { isPublicPrincipal, principalMatches, readPolicyDocument, statementMatches, statementsOf, validatePolicyDocument, type PolicyStatement } from "./policy";
 
 const good = { Effect: "Allow", Action: "s3:GetObject", Resource: "arn:aws:s3:::b/*", Principal: "*" } as const;
 
@@ -48,4 +48,30 @@ it("statementMatches ignores case in actions but not in resources", () => {
   expect(statementMatches(s, "s3:ListBucket", "arn:aws:s3:::b/k")).toBe(true);
   expect(statementMatches(s, "s3:PutObject", "arn:aws:s3:::b/k")).toBe(false);
   expect(statementMatches(s, "s3:GetObject", "arn:aws:s3:::B/k")).toBe(false);
+});
+
+const trust = { Effect: "Allow", Principal: { Service: "ec2.amazonaws.com" }, Action: "sts:AssumeRole" };
+
+it("accepts a trust policy as pasted from AWS docs, including lowercase sts:assumerole", () => {
+  expect(validatePolicyDocument({ Version: "2012-10-17", Statement: [trust] }, "trust")).toBeNull();
+  expect(validatePolicyDocument({ Statement: { ...trust, Action: "sts:assumerole" } }, "trust")).toBeNull();
+});
+it.each([
+  ["a Resource", { ...trust, Resource: "*" }],
+  ["an action other than sts:AssumeRole", { ...trust, Action: "s3:GetObject" }],
+  ["no Principal", { Effect: "Allow", Action: "sts:AssumeRole" }],
+  ["a Principal with two keys", { ...trust, Principal: { Service: "ec2.amazonaws.com", AWS: "*" } }],
+])("rejects a trust policy with %s", (_n, statement) => {
+  expect(validatePolicyDocument({ Statement: statement }, "trust")?.code).toBe("MalformedPolicy");
+});
+it("still requires Resource in identity and resource policies", () => {
+  expect(validatePolicyDocument({ Statement: { Effect: "Allow", Action: "s3:GetObject" } }, "identity")?.code).toBe("MalformedPolicy");
+});
+it("readPolicyDocument parses JSON text and reports bad JSON", () => {
+  expect(readPolicyDocument(JSON.stringify({ Statement: trust }), "trust")).toMatchObject({ ok: true });
+  expect(readPolicyDocument("{nope", "trust")).toMatchObject({ ok: false, error: { code: "MalformedPolicy" } });
+});
+it("a Service principal is not public and matches no actor", () => {
+  expect(isPublicPrincipal({ Service: "ec2.amazonaws.com" })).toBe(false);
+  expect(principalMatches({ Service: "ec2.amazonaws.com" }, "arn:aws:iam::123456789012:role/a")).toBe(false);
 });
