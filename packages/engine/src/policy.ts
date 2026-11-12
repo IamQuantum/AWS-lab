@@ -53,6 +53,7 @@ function validateStatement(s: unknown, kind: PolicyKind): EngineError | null {
   if (unsupported) return { code: "NotSupportedInLab", message: `${unsupported} is not supported in this lab.` };
   const unknown = keys.find((k) => !ALLOWED_KEYS.includes(k));
   if (unknown) return malformed(`unknown key ${unknown}.`);
+  if (s.Sid !== undefined && typeof s.Sid !== "string") return malformed("Sid must be a string.");
   if (s.Effect !== "Allow" && s.Effect !== "Deny") return malformed('Effect must be "Allow" or "Deny".');
   if (!isStringList(s.Action)) return malformed("Action must be a non-empty string or list of strings.");
   if (kind === "trust") return validateTrustStatement(s);

@@ -74,3 +74,15 @@ it("PutPublicAccessBlock accepts the four-flag config from AWS docs but refuses 
   const odd = call(base, "PutPublicAccessBlock", { Bucket: "reports", PublicAccessBlockConfiguration: { BlockEverything: true } });
   expect(odd.ok === false && odd.error.code).toBe("NotSupportedInLab");
 });
+
+// Review fix: Sid must be a string; a deeply nested Sid was stored and later made execute() throw on copy.
+it("a policy with a non-string Sid is rejected, and a deeply nested one never makes execute throw", () => {
+  const withSid = (sid: unknown) => ({ Statement: { Sid: sid, Effect: "Allow", Principal: { AWS: roleArn("app") }, Action: "s3:GetObject", Resource: `${b}/*` } });
+  // Built as text, the way a learner pastes it: JSON.stringify itself overflows on 5,000 levels.
+  const deep = JSON.stringify(withSid("SID")).replace('"SID"', `${"[".repeat(5000)}"x"${"]".repeat(5000)}`);
+  const r = call(base, "PutBucketPolicy", { Bucket: "reports", Policy: deep });
+  expect(r.ok === false && r.error.code).toBe("MalformedPolicy");
+  expect(() => call(r.state, "GetBucketPolicy", { Bucket: "reports" })).not.toThrow();
+  expect(call(base, "PutBucketPolicy", { Bucket: "reports", Policy: withSid({ any: [1, 2] }) }).ok).toBe(false);
+  expect(call(base, "PutBucketPolicy", { Bucket: "reports", Policy: withSid("ReadForApp") }).ok).toBe(true);
+});
