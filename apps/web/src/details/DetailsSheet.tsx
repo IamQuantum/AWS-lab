@@ -1,4 +1,4 @@
-import type { Result } from "@aws-lab/engine";
+import type { Command, Result } from "@aws-lab/engine";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -8,7 +8,7 @@ import { describeResource } from "./describeResource";
 
 export function DetailsSheet({ resourceId, onClose }: { resourceId: string | null; onClose: () => void }) {
   const state = useLab((s) => s.state);
-  const [result, setResult] = useState<Result | null>(null);
+  const [outcome, setOutcome] = useState<{ result: Result; command: Omit<Command, "actor"> } | null>(null);
   const details = resourceId ? describeResource(state, resourceId) : null;
   const lastId = useRef<string | null>(null);
   if (resourceId) lastId.current = resourceId;
@@ -20,7 +20,7 @@ export function DetailsSheet({ resourceId, onClose }: { resourceId: string | nul
     (node ?? document.getElementById("resource-diagram"))?.focus();
   };
 
-  useEffect(() => setResult(null), [resourceId]);
+  useEffect(() => setOutcome(null), [resourceId]);
   // The resource is gone (deleted here or elsewhere): close the drawer.
   useEffect(() => {
     if (resourceId && !details) onClose();
@@ -46,11 +46,11 @@ export function DetailsSheet({ resourceId, onClose }: { resourceId: string | nul
             <div className="flex flex-col gap-2 px-4">
               {details.deletes.map((d) => (
                 <Button key={d.label} variant="outline" size="sm" className="justify-start"
-                  onClick={() => setResult(labStore.getState().run(d.command))}>
+                  onClick={() => setOutcome({ result: labStore.getState().run(d.command), command: d.command })}>
                   {d.label}
                 </Button>
               ))}
-              <ResultLine result={result} />
+              <ResultLine result={outcome?.result ?? null} command={outcome?.command} />
             </div>
           </>
         )}

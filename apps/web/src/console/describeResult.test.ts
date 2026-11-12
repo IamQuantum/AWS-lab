@@ -1,4 +1,4 @@
-import { createState, execute, USER_ACTOR } from "@aws-lab/engine";
+import { createState, execute, USER_ACTOR, type Result } from "@aws-lab/engine";
 import { expect, it } from "vitest";
 import { describeResult } from "./describeResult";
 
@@ -19,4 +19,16 @@ it("other errors are denied with the code and message", () => {
 it("AccessDenied explains itself with the authorize() decision message", () => {
   const r = execute(s, { service: "s3", action: "ListBuckets", params: {}, actor: "anonymous" });
   expect(describeResult(r)).toEqual({ tone: "denied", title: "AccessDenied", detail: "Denied: no policy allows this action (default deny)." });
+});
+
+// Design critique D2: a success says what happened, not just "OK".
+it.each([
+  [{ service: "s3", action: "CreateBucket", params: { Bucket: "reports" } }, "Bucket reports created."],
+  [{ service: "iam", action: "CreateRole", params: { RoleName: "app" } }, "Role app created."],
+  [{ service: "iam", action: "AttachRolePolicy", params: { RoleName: "app", PolicyArn: "arn:aws:iam::123456789012:policy/ReadReports" } }, "Policy ReadReports attached to role app."],
+  [{ service: "s3", action: "DeleteObject", params: { Bucket: "reports", Key: "q1.txt" } }, "Object q1.txt deleted from reports."],
+  [{ service: "s3", action: "SomethingNew", params: {} }, undefined],
+] as const)("a successful %j says %s", (command, detail) => {
+  const ok: Result = { ok: true, state: s, result: {}, events: [] };
+  expect(describeResult(ok, command)).toEqual({ tone: "allowed", title: "OK", ...(detail && { detail }) });
 });

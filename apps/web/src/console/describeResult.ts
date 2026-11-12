@@ -1,11 +1,35 @@
-import type { AuthDecision, Result } from "@aws-lab/engine";
+import type { AuthDecision, Command, Result } from "@aws-lab/engine";
 
 export type Tone = "allowed" | "denied" | "warning";
 export type ResultView = { tone: Tone; title: string; detail?: string };
 
+type Cmd = Pick<Command, "action" | "params">;
+const p = (c: Cmd, k: string) => String(c.params[k] ?? "");
+const policyName = (arn: string) => arn.slice(arn.lastIndexOf("/") + 1);
+
+// Display copy only: what a successful command did, in words.
+const SUCCESS: Record<string, (c: Cmd) => string> = {
+  CreateBucket: (c) => `Bucket ${p(c, "Bucket")} created.`,
+  DeleteBucket: (c) => `Bucket ${p(c, "Bucket")} deleted.`,
+  PutObject: (c) => `Object ${p(c, "Key")} uploaded to ${p(c, "Bucket")}.`,
+  DeleteObject: (c) => `Object ${p(c, "Key")} deleted from ${p(c, "Bucket")}.`,
+  PutBucketPolicy: (c) => `Bucket policy saved on ${p(c, "Bucket")}.`,
+  PutPublicAccessBlock: (c) => `Public Access Block updated on ${p(c, "Bucket")}.`,
+  CreateRole: (c) => `Role ${p(c, "RoleName")} created.`,
+  DeleteRole: (c) => `Role ${p(c, "RoleName")} deleted.`,
+  PutRolePolicy: (c) => `Inline policy ${p(c, "PolicyName")} saved on role ${p(c, "RoleName")}.`,
+  DeleteRolePolicy: (c) => `Inline policy ${p(c, "PolicyName")} deleted from role ${p(c, "RoleName")}.`,
+  CreatePolicy: (c) => `Policy ${p(c, "PolicyName")} created.`,
+  AttachRolePolicy: (c) => `Policy ${policyName(p(c, "PolicyArn"))} attached to role ${p(c, "RoleName")}.`,
+  DetachRolePolicy: (c) => `Policy ${policyName(p(c, "PolicyArn"))} detached from role ${p(c, "RoleName")}.`,
+};
+
 // What the learner sees for any engine result. Green and red only ever mean the engine's verdict.
-export function describeResult(result: Result): ResultView {
-  if (result.ok) return { tone: "allowed", title: "OK" };
+export function describeResult(result: Result, command?: Cmd): ResultView {
+  if (result.ok) {
+    const detail = command && Object.hasOwn(SUCCESS, command.action) ? SUCCESS[command.action](command) : undefined;
+    return detail ? { tone: "allowed", title: "OK", detail } : { tone: "allowed", title: "OK" };
+  }
   const { code, message, details } = result.error;
   if (code === "NotSupportedInLab") return { tone: "warning", title: code, detail: message };
   const detail = code === "AccessDenied" ? ((details as AuthDecision | undefined)?.message ?? message) : message;

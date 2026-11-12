@@ -10,15 +10,15 @@ type Cmd = Omit<Command, "actor">;
 // Shared form shell: fields, one submit that runs command(s) through the store, and this form's own result.
 // Field values live in each form's state, so they survive an error and the learner can fix a typo.
 export function CommandForm(props: { title: string; submitLabel: string; commands: () => Cmd[]; children: ReactNode }) {
-  const [result, setResult] = useState<Result | null>(null);
+  const [outcome, setOutcome] = useState<{ result: Result; command: Cmd } | null>(null);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    let last: Result | null = null;
+    let last: { result: Result; command: Cmd } | null = null;
     for (const command of props.commands()) {
-      last = labStore.getState().run(command);
-      if (!last.ok) break; // a later command only runs if the earlier one worked
+      last = { result: labStore.getState().run(command), command };
+      if (!last.result.ok) break; // a later command only runs if the earlier one worked
     }
-    setResult(last);
+    setOutcome(last);
   };
   return (
     <form onSubmit={submit} aria-label={props.title} className="flex flex-col gap-3">
@@ -26,7 +26,7 @@ export function CommandForm(props: { title: string; submitLabel: string; command
       <div>
         <Button type="submit" size="sm">{props.submitLabel}</Button>
       </div>
-      <ResultLine result={result} />
+      <ResultLine result={outcome?.result ?? null} command={outcome?.command} />
     </form>
   );
 }

@@ -1,4 +1,4 @@
-import type { Result } from "@aws-lab/engine";
+import type { Command, Result } from "@aws-lab/engine";
 import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
 import { describeResult, type Tone } from "./describeResult";
 
@@ -8,9 +8,9 @@ const look: Record<Tone, { Icon: typeof CheckCircle2; text: string }> = {
   warning: { Icon: AlertTriangle, text: "text-warning" },
 };
 
-export function ResultLine({ result }: { result: Result | null }) {
+export function ResultLine({ result, command }: { result: Result | null; command?: Pick<Command, "action" | "params"> }) {
   if (!result) return null;
-  const view = describeResult(result);
+  const view = describeResult(result, command);
   const { Icon, text } = look[view.tone];
   return (
     <div role="status" className="flex items-start gap-2 text-sm">
