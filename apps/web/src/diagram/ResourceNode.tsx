@@ -26,7 +26,7 @@ export function ResourceNode({ data }: NodeProps<ResourceFlowNode>) {
       >
         <Icon aria-hidden className="size-4 shrink-0 text-text-secondary" />
         <span className="flex flex-col">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-text-label">{type}</span>
+          <span className="text-xs font-medium uppercase tracking-wider text-text-label">{type}</span>
           <span className="text-sm text-text">{data.label}</span>
         </span>
       </button>

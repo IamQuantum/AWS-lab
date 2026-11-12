@@ -47,3 +47,9 @@ it("has a main landmark, an h1, and no live status on first render", () => {
   expect(screen.getByRole("heading", { level: 1, name: "aws-lab" })).toBeInTheDocument();
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
 });
+
+// Audit A4: pane dividers get the same 2px focus ring as every other control.
+it("pane dividers show a 2px focus ring", () => {
+  renderLayout();
+  for (const sep of screen.getAllByRole("separator")) expect(sep.className).toContain("focus-visible:ring-2");
+});

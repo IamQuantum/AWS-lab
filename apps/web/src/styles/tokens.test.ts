@@ -43,6 +43,15 @@ describe("design tokens", () => {
     expect(contrast("#FFFFFF", readTokens()["action"])).toBeGreaterThanOrEqual(4.5);
   });
 
+  // Audit A10: MASTER.md sets 12px as the smallest text.
+  it("has no arbitrary text size below 12px", () => {
+    const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? files(join(dir, e.name)) : /\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []);
+    const tooSmall = files(SRC).flatMap((f) =>
+      [...readFileSync(f, "utf8").matchAll(/text-\[(\d+)px\]/g)].filter((m) => Number(m[1]) < 12).map((m) => `${f}: ${m[0]}`));
+    expect(tooSmall).toEqual([]);
+  });
+
   it("has no raw colour value outside tokens.css", () => {
     const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
       e.isDirectory() ? files(join(dir, e.name)) : /\.(tsx?|css)$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []);

@@ -9,7 +9,7 @@ export function AccessEdge(props: EdgeProps<AccessFlowEdge>) {
       <EdgeLabelRenderer>
         <span
           style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
-          className="pointer-events-none absolute rounded-[var(--radius)] border border-allowed/40 bg-surface px-1.5 text-[11px] text-allowed"
+          className="pointer-events-none absolute rounded-[var(--radius)] border border-allowed/40 bg-surface px-1.5 text-xs text-allowed"
         >
           {props.data?.access.join(" · ")}
         </span>
