@@ -1,5 +1,5 @@
 import type { Result } from "@aws-lab/engine";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ResultLine } from "@/console/ResultLine";
@@ -10,6 +10,15 @@ export function DetailsSheet({ resourceId, onClose }: { resourceId: string | nul
   const state = useLab((s) => s.state);
   const [result, setResult] = useState<Result | null>(null);
   const details = resourceId ? describeResource(state, resourceId) : null;
+  const lastId = useRef<string | null>(null);
+  if (resourceId) lastId.current = resourceId;
+
+  // Return focus to the node that opened the drawer, or to the diagram if that node was just deleted.
+  const returnFocus = (e: Event) => {
+    e.preventDefault();
+    const node = [...document.querySelectorAll<HTMLElement>("[data-resource-id]")].find((el) => el.dataset.resourceId === lastId.current);
+    (node ?? document.getElementById("resource-diagram"))?.focus();
+  };
 
   useEffect(() => setResult(null), [resourceId]);
   // The resource is gone (deleted here or elsewhere): close the drawer.
@@ -19,7 +28,7 @@ export function DetailsSheet({ resourceId, onClose }: { resourceId: string | nul
 
   return (
     <Sheet open={details !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="border-l border-divider bg-panel">
+      <SheetContent className="border-l border-divider bg-panel" onCloseAutoFocus={returnFocus}>
         {details && (
           <>
             <SheetHeader>

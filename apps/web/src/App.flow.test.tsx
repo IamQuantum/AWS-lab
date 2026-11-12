@@ -1,6 +1,6 @@
 // The phase 2 demo from the spec, through the forms only. Every unit already exists, so this passes on
 // first run; a failure is a real bug in an earlier task — debug it, never edit the test to match.
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it } from "vitest";
 import App from "./App";
@@ -67,4 +67,17 @@ it("keyboard: Tab reaches the top bar, a pane divider, the Console tab and the f
   expect(topBar).toBeLessThan(divider);
   expect(divider).toBeLessThan(consoleTab);
   expect(consoleTab).toBeLessThan(fieldAt);
+});
+
+// Audit A3: after a delete closes the drawer, focus must land somewhere useful, not on <body>.
+it("after deleting the opened resource, focus moves to the diagram", async () => {
+  const user = userEvent.setup();
+  const { run } = labStore.getState();
+  run({ service: "iam", action: "CreateRole", params: { RoleName: "app", AssumeRolePolicyDocument: JSON.stringify({ Statement: { Effect: "Allow", Principal: { Service: "ec2.amazonaws.com" }, Action: "sts:AssumeRole" } }) } });
+  render(<App />);
+  screen.getByRole("button", { name: "IAM role app" }).focus();
+  await user.keyboard("{Enter}");
+  await user.click(await screen.findByRole("button", { name: "Delete role" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(document.activeElement).toBe(screen.getByRole("region", { name: "Resource diagram" }));
 });

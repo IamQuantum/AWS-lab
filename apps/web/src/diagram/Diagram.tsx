@@ -17,7 +17,8 @@ export function Diagram({ onSelect }: { onSelect: (resourceId: string) => void }
   const { nodes, edges } = useMemo(() => toFlow(state, lines), [state, lines]);
   return (
     <SelectResource.Provider value={onSelect}>
-      <div className="relative h-full w-full bg-bg">
+      {/* Focus lands here when the drawer closes after its resource was deleted (audit A3). */}
+      <div id="resource-diagram" role="region" aria-label="Resource diagram" tabIndex={-1} className="relative h-full w-full bg-bg outline-none">
         <ReactFlow
           nodes={nodes}
           edges={edges}
