@@ -7,3 +7,4 @@ export { policyArn, policyId, roleArn, roleId } from "./services/iam/arn";
 export { execute } from "./execute";
 export { defineAction, type ActionDefinition, type ErasedAction, type Parsed, type ServiceModule, type ServiceRegistry } from "./services/types";
 export { fromSchema } from "./services/params";
+export { connections, type Access, type Connection } from "./connections";
