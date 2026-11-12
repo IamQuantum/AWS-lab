@@ -21,7 +21,8 @@ export function ResourceNode({ data }: NodeProps<ResourceFlowNode>) {
         type="button"
         aria-label={name}
         onClick={() => select(data.resourceId)}
-        className="flex min-w-36 items-center gap-2 rounded-[var(--radius)] border border-control bg-surface px-3 py-2 text-left transition-colors duration-150 hover:border-text-label focus-visible:outline-2 focus-visible:outline-action-indicator"
+        // nodrag nopan: a click on the node must not start a canvas pan (React Flow's convention)
+        className="nodrag nopan flex min-w-36 items-center gap-2 rounded-[var(--radius)] border border-control bg-surface px-3 py-2 text-left transition-colors duration-150 hover:border-text-label focus-visible:outline-2 focus-visible:outline-action-indicator"
       >
         <Icon aria-hidden className="size-4 shrink-0 text-text-secondary" />
         <span className="flex flex-col">
