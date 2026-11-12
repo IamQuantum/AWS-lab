@@ -8,3 +8,5 @@ export { execute } from "./execute";
 export { defineAction, type ActionDefinition, type ErasedAction, type Parsed, type ServiceModule, type ServiceRegistry } from "./services/types";
 export { fromSchema } from "./services/params";
 export { connections, type Access, type Connection } from "./connections";
+export type { BucketProps, ObjectProps } from "./services/s3/types";
+export type { ManagedPolicyProps, RoleProps } from "./services/iam/types";
