@@ -1,11 +1,8 @@
 import { ConsoleTabs } from "@/console/ConsoleTabs";
+import { Diagram } from "@/diagram/Diagram";
 import { LabLayout } from "@/layout/LabLayout";
 
 export default function App() {
-  return (
-    <LabLayout
-      diagram={<div className="flex h-full items-center justify-center text-text-secondary">Diagram arrives in Task 8</div>}
-      tabs={<ConsoleTabs />}
-    />
-  );
+  // Selecting a node opens the details drawer in Task 9.
+  return <LabLayout diagram={<Diagram onSelect={() => {}} />} tabs={<ConsoleTabs />} />;
 }

@@ -1,0 +1,43 @@
+import { Background, BackgroundVariant, ReactFlow } from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+import { useMemo } from "react";
+import { useLab } from "@/store/labStore";
+import { AccessEdge } from "./AccessEdge";
+import { ResourceNode } from "./ResourceNode";
+import { SelectResource } from "./selectContext";
+import { toFlow } from "./toFlow";
+
+const nodeTypes = { resource: ResourceNode };
+const edgeTypes = { access: AccessEdge };
+
+export function Diagram({ onSelect }: { onSelect: (resourceId: string) => void }) {
+  const state = useLab((s) => s.state);
+  const lines = useLab((s) => s.connections);
+  const { nodes, edges } = useMemo(() => toFlow(state, lines), [state, lines]);
+  return (
+    <SelectResource.Provider value={onSelect}>
+      <div className="relative h-full w-full bg-bg">
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          fitView
+          fitViewOptions={{ padding: 0.3, maxZoom: 1 }}
+          nodesDraggable={false}
+          nodesConnectable={false}
+          nodesFocusable={false} // the button inside each node is the one tab stop
+          edgesFocusable={false}
+          colorMode="dark"
+        >
+          <Background variant={BackgroundVariant.Dots} gap={14} size={1} color="var(--color-divider)" />
+        </ReactFlow>
+        {nodes.length === 0 && (
+          <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-text-secondary">
+            Create a bucket or a role to see it here.
+          </p>
+        )}
+      </div>
+    </SelectResource.Provider>
+  );
+}

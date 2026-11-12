@@ -1,0 +1,35 @@
+import { Handle, Position, type NodeProps } from "@xyflow/react";
+import { Database, Globe, KeyRound } from "lucide-react";
+import { useContext } from "react";
+import type { ResourceFlowNode } from "./toFlow";
+import { SelectResource } from "./selectContext";
+
+const look = {
+  role: { Icon: KeyRound, type: "IAM role" },
+  bucket: { Icon: Database, type: "S3 bucket" },
+  internet: { Icon: Globe, type: "Internet" },
+} as const;
+
+export function ResourceNode({ data }: NodeProps<ResourceFlowNode>) {
+  const select = useContext(SelectResource);
+  const { Icon, type } = look[data.kind];
+  const name = data.kind === "internet" ? "The internet" : `${type} ${data.label}`;
+  return (
+    <>
+      <Handle type="target" position={Position.Left} className="!invisible" />
+      <button
+        type="button"
+        aria-label={name}
+        onClick={() => select(data.resourceId)}
+        className="flex min-w-36 items-center gap-2 rounded-[var(--radius)] border border-control bg-surface px-3 py-2 text-left transition-colors duration-150 hover:border-text-label focus-visible:outline-2 focus-visible:outline-action-indicator"
+      >
+        <Icon aria-hidden className="size-4 shrink-0 text-text-secondary" />
+        <span className="flex flex-col">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-text-label">{type}</span>
+          <span className="text-sm text-text">{data.label}</span>
+        </span>
+      </button>
+      <Handle type="source" position={Position.Right} className="!invisible" />
+    </>
+  );
+}
