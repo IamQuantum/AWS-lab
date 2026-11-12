@@ -16,9 +16,15 @@ it("renders the top bar, both placeholders, both slots and three drag handles", 
   expect(screen.getByText("TABS")).toBeInTheDocument();
   expect(screen.getAllByRole("separator")).toHaveLength(3);
 });
-it("shows Reset, Hint and Sign in as disabled buttons with accessible names", () => {
+it("Reset, Hint and Sign in are focusable, named and announced as unavailable (audit A2)", async () => {
   renderLayout();
-  for (const name of ["Reset", "Hint", "Sign in"]) expect(screen.getByRole("button", { name })).toBeDisabled();
+  for (const name of ["Reset", "Hint", "Sign in"]) {
+    const button = screen.getByRole("button", { name });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).not.toBeDisabled(); // a disabled button can be neither focused nor explained
+  }
+  await userEvent.tab();
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Reset" }));
 });
 it("collapses the tutor pane to a rail and expands it again", async () => {
   renderLayout();

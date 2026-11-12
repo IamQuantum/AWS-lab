@@ -4,11 +4,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 function ComingLater({ label, phase }: { label: string; phase: number }) {
   return (
     <Tooltip>
-      {/* A disabled button gets no pointer events, so the wrapper carries the tooltip and keyboard focus. */}
+      {/* aria-disabled, not disabled: the button stays focusable and named, so the tooltip can explain it. */}
       <TooltipTrigger asChild>
-        <span tabIndex={0} className="rounded-[var(--radius)]">
-          <Button variant="outline" size="sm" disabled>{label}</Button>
-        </span>
+        <Button variant="outline" size="sm" aria-disabled="true" onClick={(e) => e.preventDefault()}
+          className="cursor-not-allowed opacity-50">
+          {label}
+        </Button>
       </TooltipTrigger>
       <TooltipContent>{label} arrives in phase {phase}</TooltipContent>
     </Tooltip>
