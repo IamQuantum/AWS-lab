@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { labStore, resetLab } from "@/store/labStore";
@@ -16,4 +16,19 @@ it("renders a node button per resource and reports which one was chosen", async 
   render(<Diagram onSelect={onSelect} />);
   await userEvent.click(screen.getByRole("button", { name: "S3 bucket reports" }));
   expect(onSelect).toHaveBeenCalledWith("bucket:reports");
+});
+
+// Audit A1: the permission lines must exist as text, not only as drawn lines.
+it("lists every connection as text for screen readers, and the list updates live", () => {
+  const { run } = labStore.getState();
+  run({ service: "s3", action: "CreateBucket", params: { Bucket: "reports" } });
+  run({ service: "iam", action: "CreateRole", params: { RoleName: "app", AssumeRolePolicyDocument: JSON.stringify({ Statement: { Effect: "Allow", Principal: { Service: "ec2.amazonaws.com" }, Action: "sts:AssumeRole" } }) } });
+  render(<Diagram onSelect={() => {}} />);
+  const list = screen.getByRole("list", { name: "Connections" });
+  expect(list).toHaveAttribute("aria-live", "polite");
+  expect(list).toHaveTextContent("No role or the internet can reach a bucket yet.");
+  act(() => {
+    run({ service: "iam", action: "PutRolePolicy", params: { RoleName: "app", PolicyName: "r", PolicyDocument: JSON.stringify({ Statement: { Effect: "Allow", Action: ["s3:GetObject", "s3:ListBucket"], Resource: ["arn:aws:s3:::reports", "arn:aws:s3:::reports/*"] } }) } });
+  });
+  expect(screen.getByText("IAM role app can read and list bucket reports")).toBeInTheDocument();
 });

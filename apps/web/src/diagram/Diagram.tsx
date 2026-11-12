@@ -3,6 +3,7 @@ import "@xyflow/react/dist/style.css";
 import { useMemo } from "react";
 import { useLab } from "@/store/labStore";
 import { AccessEdge } from "./AccessEdge";
+import { connectionText } from "./connectionText";
 import { ResourceNode } from "./ResourceNode";
 import { SelectResource } from "./selectContext";
 import { toFlow } from "./toFlow";
@@ -32,6 +33,12 @@ export function Diagram({ onSelect }: { onSelect: (resourceId: string) => void }
         >
           <Background variant={BackgroundVariant.Dots} gap={14} size={1} color="var(--color-divider)" />
         </ReactFlow>
+        {/* The lines as text: screen readers read this list, and announce lines that appear or disappear. */}
+        <ul aria-label="Connections" aria-live="polite" className="sr-only">
+          {lines.length === 0
+            ? <li>No role or the internet can reach a bucket yet.</li>
+            : lines.map((c) => <li key={`${c.from}->${c.to}`}>{connectionText(c)}</li>)}
+        </ul>
         {nodes.length === 0 && (
           <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-text-secondary">
             Create a bucket or a role to see it here.
