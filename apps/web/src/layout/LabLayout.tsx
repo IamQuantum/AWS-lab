@@ -60,11 +60,13 @@ export function LabLayout({ diagram, tabs, title }: { diagram: ReactNode; tabs: 
           <SidePane id="steps" name="steps" side="left" defaultSize="20" minSize={200}>Labs arrive in phase 4</SidePane>
           <ResizableHandle />
           <ResizablePanel id="middle" defaultSize="56" minSize={480}>
-            <ResizablePanelGroup orientation="vertical" {...middle}>
-              <ResizablePanel id="diagram" defaultSize="60" minSize={RAIL_PX}>{diagram}</ResizablePanel>
-              <ResizableHandle />
-              <ResizablePanel id="tabs" defaultSize="40" minSize={RAIL_PX}>{tabs}</ResizablePanel>
-            </ResizablePanelGroup>
+            <main className="h-full">
+              <ResizablePanelGroup orientation="vertical" {...middle}>
+                <ResizablePanel id="diagram" defaultSize="60" minSize={RAIL_PX}>{diagram}</ResizablePanel>
+                <ResizableHandle />
+                <ResizablePanel id="tabs" defaultSize="40" minSize={RAIL_PX}>{tabs}</ResizablePanel>
+              </ResizablePanelGroup>
+            </main>
           </ResizablePanel>
           <ResizableHandle />
           <SidePane id="tutor" name="tutor" side="right" defaultSize="24" minSize={260}>Tutor arrives in phase 5</SidePane>

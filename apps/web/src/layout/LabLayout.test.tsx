@@ -39,3 +39,11 @@ it("still renders when browser storage throws (private window)", () => {
   renderLayout();
   expect(screen.getByText("DIAGRAM")).toBeInTheDocument();
 });
+
+// Audit A6 + A8: landmarks and a heading; the narrow-screen notice is plain text, not a live announcement.
+it("has a main landmark, an h1, and no live status on first render", () => {
+  renderLayout();
+  expect(screen.getByRole("main")).toHaveTextContent("DIAGRAM");
+  expect(screen.getByRole("heading", { level: 1, name: "aws-lab" })).toBeInTheDocument();
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+});

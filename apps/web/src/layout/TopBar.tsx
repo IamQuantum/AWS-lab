@@ -20,7 +20,7 @@ export function TopBar({ title }: { title?: string }) {
   return (
     <header className="flex h-10 shrink-0 items-center justify-between border-b border-divider bg-panel px-3">
       <div className="flex items-center gap-3">
-        <span className="font-semibold">aws-lab</span>
+        <h1 className="text-sm font-semibold">aws-lab</h1>
         {title && <span className="text-text-secondary">{title}</span>}
       </div>
       <div className="flex items-center gap-2">
