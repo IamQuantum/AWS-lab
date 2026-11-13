@@ -1,14 +1,14 @@
 /* Design tokens: the only file in the app with raw colour values.
    Source of truth: design-system/aws-lab/MASTER.md. Dark only in v1. */
 :root {
-  --color-bg: #0F172A;
-  --color-panel: #111A2E;
-  --color-surface: #1B2336;
-  --color-divider: #273046;
-  --color-control: #334155;
-  --color-text: #F8FAFC;
-  --color-text-secondary: #94A3B8;
-  --color-text-label: #7C8BA1;
+  --color-bg: #141312;
+  --color-panel: #1A1918;
+  --color-surface: #242220;
+  --color-divider: #302D2A;
+  --color-control: #423E3A;
+  --color-text: #FAF9F7;
+  --color-text-secondary: #A8A29E;
+  --color-text-label: #8F8984;
   --color-action: #2563EB;
   --color-action-indicator: #3B82F6;
   --color-allowed: #22C55E;

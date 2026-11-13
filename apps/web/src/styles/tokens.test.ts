@@ -39,6 +39,13 @@ describe("design tokens", () => {
     expect(contrast(t[fg], t[bg])).toBeGreaterThanOrEqual(min);
   });
 
+  // Owner's choice 2026-11-13: warm charcoal, not slate. The neutral greys must not lean blue.
+  it.each(["bg", "panel", "surface", "divider", "control", "text", "text-secondary", "text-label"])("--color-%s does not lean blue", (name) => {
+    const hex = readTokens()[name];
+    const [r, , b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    expect(b, `${name} ${hex}`).toBeLessThanOrEqual(r);
+  });
+
   it("white text on the action fill reaches 4.5:1", () => {
     expect(contrast("#FFFFFF", readTokens()["action"])).toBeGreaterThanOrEqual(4.5);
   });
