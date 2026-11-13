@@ -39,7 +39,7 @@ it("an empty policy runs no command", async () => {
   await userEvent.selectOptions(screen.getByLabelText("Bucket"), "reports"); // so only the empty policy blocks the submit
   await userEvent.click(screen.getByRole("button", { name: "Save bucket policy" }));
   expect(labStore.getState().lastResult).toBe(before);
-  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  expect(screen.getByRole("status")).toBeEmptyDOMElement();
 });
 it("the Terminal tab says it arrives in phase 3", async () => {
   render(<ConsoleTabs />);
