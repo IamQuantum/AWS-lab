@@ -53,3 +53,13 @@ it("pane dividers show a 2px focus ring", () => {
   renderLayout();
   for (const sep of screen.getAllByRole("separator")) expect(sep.className).toContain("focus-visible:ring-2");
 });
+
+// Review fix 3: the button you pressed disappears on collapse/expand; focus must move to its replacement.
+it("keyboard focus follows the collapse and expand buttons", async () => {
+  renderLayout();
+  screen.getByRole("button", { name: "Collapse tutor pane" }).focus();
+  await userEvent.keyboard("{Enter}");
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Expand tutor pane" }));
+  await userEvent.keyboard("{Enter}");
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Collapse tutor pane" }));
+});

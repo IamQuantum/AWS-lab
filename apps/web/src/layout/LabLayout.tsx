@@ -1,5 +1,5 @@
 import { PanelLeftClose, PanelRightClose } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useDefaultLayout, usePanelRef } from "react-resizable-panels";
 import { Button } from "@/components/ui/button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
@@ -13,9 +13,18 @@ const RAIL_PX = 40;
 
 function SidePane(props: { id: string; name: string; side: "left" | "right"; defaultSize: string; minSize: number; children: ReactNode }) {
   const ref = usePanelRef();
+  const pane = useRef<HTMLDivElement | null>(null);
   const [collapsed, setCollapsed] = useState(false);
+  const fromButton = useRef(false);
+  // The pressed button is replaced (header button <-> rail button); move focus to its replacement.
+  useEffect(() => {
+    if (!fromButton.current) return;
+    fromButton.current = false;
+    pane.current?.querySelector<HTMLButtonElement>("button")?.focus();
+  }, [collapsed]);
   const CloseIcon = props.side === "left" ? PanelLeftClose : PanelRightClose;
   const set = (next: boolean) => {
+    fromButton.current = true;
     setCollapsed(next);
     if (next) ref.current?.collapse();
     else ref.current?.expand();
@@ -24,6 +33,7 @@ function SidePane(props: { id: string; name: string; side: "left" | "right"; def
     <ResizablePanel
       id={props.id}
       panelRef={ref}
+      elementRef={pane}
       defaultSize={props.defaultSize}
       minSize={props.minSize}
       collapsible
