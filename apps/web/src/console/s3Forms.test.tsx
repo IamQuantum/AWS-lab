@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it } from "vitest";
 import { labStore, resetLab } from "@/store/labStore";
 import { ConsoleTabs } from "./ConsoleTabs";
-import { CreateBucketForm, PutBucketPolicyForm } from "./s3Forms";
+import { CreateBucketForm, PutBucketPolicyForm, PutPublicAccessBlockForm } from "./s3Forms";
 
 beforeEach(() => resetLab());
 const run = labStore.getState().run;
@@ -50,4 +50,14 @@ it("the Action list offers every S3 and IAM form", () => {
   render(<ConsoleTabs />);
   const options = screen.getAllByRole("option").map((o) => o.textContent);
   expect(options).toEqual(expect.arrayContaining(["S3 · Create bucket", "IAM · Create role", "IAM · Inline policy", "IAM · Create and attach policy"]));
+});
+
+// Review fix 4: the Public Access Block form must show the chosen bucket's real flags.
+it("the Public Access Block checkboxes start from the chosen bucket's current flags", async () => {
+  run({ service: "s3", action: "CreateBucket", params: { Bucket: "site" } });
+  run({ service: "s3", action: "PutPublicAccessBlock", params: { Bucket: "site", PublicAccessBlockConfiguration: { RestrictPublicBuckets: true } } });
+  render(<PutPublicAccessBlockForm />);
+  await userEvent.selectOptions(screen.getByLabelText("Bucket"), "site");
+  expect(screen.getByRole("checkbox", { name: "BlockPublicPolicy" })).not.toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "RestrictPublicBuckets" })).toBeChecked();
 });

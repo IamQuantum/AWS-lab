@@ -1,3 +1,4 @@
+import { bucketId, getResource, type BucketProps } from "@aws-lab/engine";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -5,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
+import { useLab } from "@/store/labStore";
 import { CommandForm, Field } from "./CommandForm";
 import { bucketPolicyExample } from "./examples";
 import { useBucketNames, useRoleNames } from "./useNames";
@@ -77,6 +79,16 @@ export function PutPublicAccessBlockForm() {
   const [bucket, setBucket] = useState("");
   const [blockPolicy, setBlockPolicy] = useState(true);
   const [restrict, setRestrict] = useState(true);
+  const state = useLab((s) => s.state);
+  // Start the checkboxes from the chosen bucket's current flags, so the form shows the real state.
+  const choose = (name: string) => {
+    setBucket(name);
+    const current = getResource(state, bucketId(name))?.props as BucketProps | undefined;
+    if (current) {
+      setBlockPolicy(current.blockPublicPolicy);
+      setRestrict(current.restrictPublicBuckets);
+    }
+  };
   const flag = (label: string, checked: boolean, set: (v: boolean) => void) => (
     <div className="flex items-center gap-2">
       <Checkbox id={label} checked={checked} onCheckedChange={(v) => set(v === true)} />
@@ -87,7 +99,7 @@ export function PutPublicAccessBlockForm() {
     <CommandForm title="Public Access Block" submitLabel="Save Public Access Block"
       commands={() => [{ service: "s3", action: "PutPublicAccessBlock",
         params: { Bucket: bucket, PublicAccessBlockConfiguration: { BlockPublicPolicy: blockPolicy, RestrictPublicBuckets: restrict } } }]}>
-      <BucketSelect value={bucket} onChange={setBucket} />
+      <BucketSelect value={bucket} onChange={choose} />
       {flag("BlockPublicPolicy", blockPolicy, setBlockPolicy)}
       {flag("RestrictPublicBuckets", restrict, setRestrict)}
     </CommandForm>
