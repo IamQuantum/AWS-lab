@@ -2,7 +2,7 @@ import { useState, type ComponentType } from "react";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CreateAndAttachPolicyForm, CreateRoleForm, PutRolePolicyForm } from "./iamForms";
+import { AttachExistingPolicyForm, CreateAndAttachPolicyForm, CreateRoleForm, PutRolePolicyForm } from "./iamForms";
 import { CreateBucketForm, PutBucketPolicyForm, PutObjectForm, PutPublicAccessBlockForm } from "./s3Forms";
 
 // The console's form list. Each entry is one AWS action (or a short sequence) the learner can run.
@@ -14,6 +14,7 @@ export const FORMS: { id: string; label: string; Form: ComponentType }[] = [
   { id: "create-role", label: "IAM · Create role", Form: CreateRoleForm },
   { id: "inline-policy", label: "IAM · Inline policy", Form: PutRolePolicyForm },
   { id: "managed-policy", label: "IAM · Create and attach policy", Form: CreateAndAttachPolicyForm },
+  { id: "attach-policy", label: "IAM · Attach existing policy", Form: AttachExistingPolicyForm },
 ];
 
 export function ConsoleTabs() {

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it } from "vitest";
 import { labStore, resetLab } from "@/store/labStore";
 import { EC2_TRUST_JSON } from "./ec2Trust";
-import { CreateAndAttachPolicyForm, CreateRoleForm } from "./iamForms";
+import { AttachExistingPolicyForm, CreateAndAttachPolicyForm, CreateRoleForm } from "./iamForms";
 
 beforeEach(() => resetLab());
 const run = labStore.getState().run;
@@ -41,4 +41,17 @@ it("a duplicate policy name stops at EntityAlreadyExists and attaches nothing", 
   await userEvent.click(screen.getByRole("button", { name: "Create and attach" }));
   expect(screen.getByRole("status")).toHaveTextContent("EntityAlreadyExists");
   expect((labStore.getState().state.resources["role:app"].props as RoleProps).attachedPolicies).toEqual([]);
+});
+
+// Review fix 5: an existing managed policy must be attachable to a second role.
+it("Attach existing policy attaches a policy that already exists to another role", async () => {
+  run({ service: "iam", action: "CreateRole", params: { RoleName: "a", AssumeRolePolicyDocument: EC2_TRUST_JSON } });
+  run({ service: "iam", action: "CreateRole", params: { RoleName: "b", AssumeRolePolicyDocument: EC2_TRUST_JSON } });
+  run({ service: "iam", action: "CreatePolicy", params: { PolicyName: "ReadReports", PolicyDocument: READ_REPORTS } });
+  render(<AttachExistingPolicyForm />);
+  await userEvent.selectOptions(screen.getByLabelText("Policy"), "ReadReports");
+  await userEvent.selectOptions(screen.getByLabelText("Role"), "b");
+  await userEvent.click(screen.getByRole("button", { name: "Attach policy" }));
+  expect(screen.getByRole("status")).toHaveTextContent("Policy ReadReports attached to role b.");
+  expect((labStore.getState().state.resources["role:b"].props as RoleProps).attachedPolicies).toEqual(["ReadReports"]);
 });

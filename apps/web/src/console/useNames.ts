@@ -1,4 +1,4 @@
-import { listResources, type BucketProps, type RoleProps } from "@aws-lab/engine";
+import { listResources, type BucketProps, type ManagedPolicyProps, type RoleProps } from "@aws-lab/engine";
 import { useMemo } from "react";
 import { useLab } from "@/store/labStore";
 
@@ -11,4 +11,9 @@ export function useBucketNames(): string[] {
 export function useRoleNames(): string[] {
   const state = useLab((s) => s.state);
   return useMemo(() => listResources(state, "iam:role").map((r) => (r.props as RoleProps).name).sort(), [state]);
+}
+
+export function usePolicyNames(): string[] {
+  const state = useLab((s) => s.state);
+  return useMemo(() => listResources(state, "iam:policy").map((p) => (p.props as ManagedPolicyProps).name).sort(), [state]);
 }

@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { CommandForm, Field } from "./CommandForm";
 import { EC2_TRUST_JSON } from "./ec2Trust";
 import { readPolicyExample } from "./examples";
-import { useBucketNames, useRoleNames } from "./useNames";
+import { useBucketNames, usePolicyNames, useRoleNames } from "./useNames";
 
 function RoleSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const names = useRoleNames();
@@ -86,6 +86,26 @@ export function CreateAndAttachPolicyForm() {
       <Field label="Policy name">{(id) => <Input id={id} required value={name} onChange={(e) => setName(e.target.value)} placeholder="ReadReports" />}</Field>
       <RoleSelect value={role} onChange={setRole} />
       <PolicyBox label="Policy JSON" value={doc} onChange={setDoc} example={example} />
+    </CommandForm>
+  );
+}
+
+export function AttachExistingPolicyForm() {
+  const names = usePolicyNames();
+  const [policy, setPolicy] = useState("");
+  const [role, setRole] = useState("");
+  return (
+    <CommandForm title="Attach existing policy" submitLabel="Attach policy"
+      commands={() => [{ service: "iam", action: "AttachRolePolicy", params: { RoleName: role, PolicyArn: policyArn(policy) } }]}>
+      <Field label="Policy">
+        {(id) => (
+          <NativeSelect id={id} required value={policy} onChange={(e) => setPolicy(e.target.value)}>
+            <NativeSelectOption value="">{names.length ? "Choose a policy" : "Create a policy first"}</NativeSelectOption>
+            {names.map((n) => <NativeSelectOption key={n} value={n}>{n}</NativeSelectOption>)}
+          </NativeSelect>
+        )}
+      </Field>
+      <RoleSelect value={role} onChange={setRole} />
     </CommandForm>
   );
 }
