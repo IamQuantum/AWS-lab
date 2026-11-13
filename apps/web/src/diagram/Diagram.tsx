@@ -7,6 +7,7 @@ import { connectionText } from "./connectionText";
 import { ResourceNode } from "./ResourceNode";
 import { SelectResource } from "./selectContext";
 import { toFlow } from "./toFlow";
+import { AutoFit } from "./useRefit";
 
 const nodeTypes = { resource: ResourceNode };
 const edgeTypes = { access: AccessEdge };
@@ -33,6 +34,7 @@ export function Diagram({ onSelect }: { onSelect: (resourceId: string) => void }
           colorMode="dark"
         >
           <Background variant={BackgroundVariant.Dots} gap={14} size={1} color="var(--color-divider)" />
+          <AutoFit count={nodes.length} />
         </ReactFlow>
         {/* The lines as text: screen readers read this list, and announce lines that appear or disappear. */}
         <ul aria-label="Connections" aria-live="polite" className="sr-only">
