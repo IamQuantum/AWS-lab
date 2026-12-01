@@ -11,6 +11,8 @@ export function DetailsSheet({ resourceId, onClose }: { resourceId: string | nul
   const [outcome, setOutcome] = useState<{ result: Result; command: Omit<Command, "actor"> } | null>(null);
   const details = resourceId ? describeResource(state, resourceId) : null;
   const lastId = useRef<string | null>(null);
+  const pressed = useRef<HTMLElement | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
   if (resourceId) lastId.current = resourceId;
 
   // Return focus to the node that opened the drawer, or to the diagram if that node was just deleted.
@@ -21,6 +23,10 @@ export function DetailsSheet({ resourceId, onClose }: { resourceId: string | nul
   };
 
   useEffect(() => setOutcome(null), [resourceId]);
+  // The pressed action is gone (a rule was removed): hand focus to the result rather than losing it (audit fix 2).
+  useEffect(() => {
+    if (outcome && pressed.current && !pressed.current.isConnected) resultRef.current?.focus();
+  }, [outcome]);
   // The resource is gone (deleted here or elsewhere): close the drawer.
   useEffect(() => {
     if (resourceId && !details) onClose();
@@ -45,12 +51,14 @@ export function DetailsSheet({ resourceId, onClose }: { resourceId: string | nul
             </dl>
             <div className="flex flex-col gap-2 px-4">
               {details.actions.map((d) => (
-                <Button key={d.label} variant="outline" size="sm" className="justify-start"
-                  onClick={() => setOutcome({ result: labStore.getState().run(d.command), command: d.command })}>
+                <Button key={d.label} variant="outline" size="sm" className="justify-start" disabled={d.disabled}
+                  onClick={(e) => { pressed.current = e.currentTarget; setOutcome({ result: labStore.getState().run(d.command), command: d.command }); }}>
                   {d.label}
                 </Button>
               ))}
-              <ResultLine result={outcome?.result ?? null} command={outcome?.command} />
+              <div ref={resultRef} tabIndex={-1} data-testid="action-result" className="outline-none">
+                <ResultLine result={outcome?.result ?? null} command={outcome?.command} />
+              </div>
             </div>
           </>
         )}

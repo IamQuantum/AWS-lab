@@ -54,7 +54,7 @@ const LAMBDA = JSON.stringify({ Statement: { Effect: "Allow", Principal: { Servi
 const HTTP = { IpProtocol: "tcp", FromPort: 80, ToPort: 80, IpRanges: [{ CidrIp: "0.0.0.0/0" }] };
 const LAUNCH = ["ec2", "RunInstances", { MinCount: 1, MaxCount: 1 }] as const;
 const fact = (s: State, label: string) => describeResource(s, "i-00000001")?.facts.find((f) => f.label === label)?.value;
-const labels = (s: State) => describeResource(s, "i-00000001")?.actions.map((a) => a.label);
+const labels = (s: State) => describeResource(s, "i-00000001")?.actions.map((a) => `${a.label}${a.disabled ? " (disabled)" : ""}`);
 const NO_TRUST_REASON = "nothing: Role app" + String.fromCharCode(39) + "s trust policy does not allow ec2.amazonaws.com to assume it, so this instance cannot use it.";
 
 it("describes a running instance with its profile, role and rules, and what can be done to it", () => {
@@ -75,6 +75,7 @@ it("describes a running instance with its profile, role and rules, and what can 
   ]);
   expect(d?.actions).toEqual([
     { label: "Stop", command: { service: "ec2", action: "StopInstances", params: { InstanceIds: ["i-00000001"] } } },
+    { label: "Start", command: { service: "ec2", action: "StartInstances", params: { InstanceIds: ["i-00000001"] } }, disabled: true },
     { label: "Terminate", command: { service: "ec2", action: "TerminateInstances", params: { InstanceIds: ["i-00000001"] } } },
     { label: "Remove rule tcp 80 from 0.0.0.0/0 (sg-00000001)",
       command: { service: "ec2", action: "RevokeSecurityGroupIngress", params: { GroupId: "sg-00000001", IpPermissions: [HTTP] } } },
@@ -92,12 +93,13 @@ it("says why an instance acts as nothing, and that nothing can reach it without 
     ["ec2", "RunInstances", { MinCount: 1, MaxCount: 1, IamInstanceProfile: { Name: "web" } }]);
   expect(fact(lambda, "Acting as")).toBe(NO_TRUST_REASON);
 });
+// Audit fix 2: Stop and Start are always there (disabled when they do not apply), so a pressed button never vanishes.
 it("offers the state changes that are possible now; a terminated instance has no drawer", () => {
-  expect(labels(apply([...LAUNCH]))).toEqual(["Terminate"]);
+  expect(labels(apply([...LAUNCH]))).toEqual(["Stop (disabled)", "Start (disabled)", "Terminate"]);
   expect(describeResource(apply([...LAUNCH], ["ec2", "TerminateInstances", { InstanceIds: ["i-00000001"] }]), "i-00000001")).toBeNull();
   const s = tick(apply([...LAUNCH]), 3).state;
   const r = execute(s, { service: "ec2", action: "StopInstances", params: { InstanceIds: ["i-00000001"] }, actor: USER_ACTOR });
-  expect(labels(tick(r.state, 2).state)).toEqual(["Start", "Terminate"]);
+  expect(labels(tick(r.state, 2).state)).toEqual(["Stop (disabled)", "Start", "Terminate"]);
 });
 it("writes all-traffic and port-range rules the way the console does, and removes them exactly", () => {
   const all = { IpProtocol: "-1", IpRanges: [{ CidrIp: "10.0.0.0/8" }] };

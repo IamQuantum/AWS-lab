@@ -21,8 +21,9 @@ const toPermission = (r: IngressRule) =>
 export function describeInstance(state: State, id: string): ResourceDetails | null {
   const i = getInstance(state, id);
   if (!i || i.state === "terminated") return null; // terminated instances are not drawn, so the drawer closes
-  const change = (label: string, action: string): { label: string; command: Cmd } =>
-    ({ label, command: { service: "ec2", action, params: { InstanceIds: [id] } } });
+  // Stop and Start are always listed (disabled when they do not apply), so a pressed button never vanishes (audit fix 2).
+  const change = (label: string, action: string, enabled = true): { label: string; command: Cmd; disabled?: boolean } =>
+    ({ label, command: { service: "ec2", action, params: { InstanceIds: [id] } }, ...(!enabled && { disabled: true }) });
 
   const profileRole = i.instanceProfile === undefined ? undefined : getInstanceProfile(state, i.instanceProfile)?.roles[0];
   const profile = i.instanceProfile === undefined ? "none" : profileRole ? `${i.instanceProfile} → role ${profileRole}` : `${i.instanceProfile} (no role)`;
@@ -44,8 +45,8 @@ export function describeInstance(state: State, id: string): ResourceDetails | nu
       { label: "Security groups", value: groupText },
     ],
     actions: [
-      ...(i.state === "running" ? [change("Stop", "StopInstances")] : []),
-      ...(i.state === "stopped" ? [change("Start", "StartInstances")] : []),
+      change("Stop", "StopInstances", i.state === "running"),
+      change("Start", "StartInstances", i.state === "stopped"),
       change("Terminate", "TerminateInstances"),
       ...groups.flatMap(({ gid, group }) => (group?.ingress ?? []).map((r) => ({
         label: `Remove rule ${ruleText(r)} (${gid})`,

@@ -8,7 +8,7 @@ export type ResourceDetails = {
   title: string;
   arn: string;
   facts: { label: string; value: string; mono?: boolean }[];
-  actions: { label: string; command: Omit<Command, "actor"> }[];
+  actions: { label: string; command: Omit<Command, "actor">; disabled?: boolean }[];
 };
 
 const list = (items: string[]) => (items.length ? items.join(", ") : "none");

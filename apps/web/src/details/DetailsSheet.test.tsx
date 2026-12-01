@@ -39,3 +39,27 @@ it("Stop on a running instance says what happened; Terminate closes the drawer",
   await userEvent.click(screen.getByRole("button", { name: "Terminate" }));
   expect(onClose).toHaveBeenCalled();
 });
+// Audit fix 2: a pressed button that stays keeps focus; one that disappears hands focus to the result.
+it("after Stop, focus stays on the now-disabled Stop button", async () => {
+  labStore.getState().run({ service: "ec2", action: "RunInstances", params: { MinCount: 1, MaxCount: 1 } });
+  act(() => labStore.getState().tick(3));
+  render(<DetailsSheet resourceId="i-00000001" onClose={() => {}} />);
+  const stop = screen.getByRole("button", { name: "Stop" });
+  stop.focus();
+  await userEvent.keyboard("{Enter}");
+  expect(stop).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Start" })).toBeDisabled();
+});
+it("after Remove rule, the button is gone and focus moves to the result line", async () => {
+  const { run } = labStore.getState();
+  run({ service: "ec2", action: "CreateSecurityGroup", params: { GroupName: "web", Description: "web" } });
+  run({ service: "ec2", action: "AuthorizeSecurityGroupIngress", params: { GroupId: "sg-00000001",
+    IpPermissions: [{ IpProtocol: "tcp", FromPort: 80, ToPort: 80, IpRanges: [{ CidrIp: "0.0.0.0/0" }] }] } });
+  run({ service: "ec2", action: "RunInstances", params: { MinCount: 1, MaxCount: 1, SecurityGroupIds: ["sg-00000001"] } });
+  render(<DetailsSheet resourceId="i-00000001" onClose={() => {}} />);
+  screen.getByRole("button", { name: "Remove rule tcp 80 from 0.0.0.0/0 (sg-00000001)" }).focus();
+  await userEvent.keyboard("{Enter}");
+  expect(screen.queryByRole("button", { name: /Remove rule/ })).toBeNull();
+  expect(document.activeElement).toBe(screen.getByTestId("action-result"));
+  expect(document.activeElement).toHaveTextContent("Rule removed from sg-00000001.");
+});
