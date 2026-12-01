@@ -1,7 +1,7 @@
 import { Background, BackgroundVariant, ReactFlow } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useMemo } from "react";
-import { useLab } from "@/store/labStore";
+import { labStore, useLab } from "@/store/labStore";
 import { AccessEdge } from "./AccessEdge";
 import { connectionText } from "./connectionText";
 import { ResourceNode } from "./ResourceNode";
@@ -12,11 +12,19 @@ import { AutoFit } from "./useRefit";
 const nodeTypes = { resource: ResourceNode };
 const edgeTypes = { access: AccessEdge };
 
+// An idle tick moves only the clock: resources keep their reference (it stands in for the whole state here),
+// so the nodes are not rebuilt and
+// React Flow does not re-measure them every second.
+export function useFlow() {
+  const resources = useLab((s) => s.state.resources);
+  const lines = useLab((s) => s.connections);
+  return useMemo(() => toFlow(labStore.getState().state, lines), [resources, lines]);
+}
+
 export function Diagram({ onSelect }: { onSelect: (resourceId: string) => void }) {
-  const state = useLab((s) => s.state);
   const lines = useLab((s) => s.connections);
   const announcement = useLab((s) => s.announcement);
-  const { nodes, edges } = useMemo(() => toFlow(state, lines), [state, lines]);
+  const { nodes, edges } = useFlow();
   return (
     <SelectResource.Provider value={onSelect}>
       {/* Focus lands here when the drawer closes after its resource was deleted (audit A3). */}

@@ -1,8 +1,8 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { labStore, resetLab } from "@/store/labStore";
-import { Diagram } from "./Diagram";
+import { Diagram, useFlow } from "./Diagram";
 
 beforeEach(() => resetLab());
 
@@ -45,4 +45,13 @@ it("announces instance state changes made by the clock in a polite live region",
   expect(region).toHaveAttribute("aria-live", "polite");
   act(() => labStore.getState().tick(3));
   expect(region).toHaveTextContent("Instance i-00000001 is running.");
+});
+// Review fix 3: an idle tick must not rebuild the nodes (React Flow would re-measure every node each second).
+it("an idle tick keeps the same nodes and edges", () => {
+  labStore.getState().run({ service: "ec2", action: "RunInstances", params: { MinCount: 1, MaxCount: 1 } });
+  act(() => labStore.getState().tick(3));
+  const { result } = renderHook(() => useFlow());
+  const first = result.current;
+  act(() => labStore.getState().tick(1));
+  expect(result.current).toBe(first);
 });
