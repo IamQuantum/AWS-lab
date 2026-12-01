@@ -11,4 +11,8 @@ export { getInstanceProfile } from "./services/iam/lookup";
 export { connections, type Access, type Connection } from "./connections";
 export type { BucketProps, ObjectProps } from "./services/s3/types";
 export type { InstanceProfileProps, ManagedPolicyProps, RoleProps } from "./services/iam/types";
+export type { IngressRule, SecurityGroupProps } from "./services/ec2/types";
+export { instanceArn, securityGroupArn } from "./services/ec2/arn";
+export { getSecurityGroup } from "./services/ec2/securityGroups";
+export { cidrContains } from "./util/cidr";
 export { bucketArn, bucketId, objectArn, objectId } from "./services/s3/arn";

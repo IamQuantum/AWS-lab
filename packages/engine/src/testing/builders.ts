@@ -4,6 +4,8 @@ import type { InstanceProfileProps, ManagedPolicyProps, RoleProps } from "../ser
 import type { PolicyDocument, PolicyStatement, Principal } from "../policy";
 import { bucketId, objectId } from "../services/s3/arn";
 import type { BucketProps, ObjectProps } from "../services/s3/types";
+import { nextId } from "../services/ec2/ids";
+import type { IngressRule, SecurityGroupProps } from "../services/ec2/types";
 import { withResource } from "../state";
 import type { State } from "../types";
 import { byteLength } from "../util/bytes";
@@ -50,6 +52,13 @@ export function addManagedPolicy(state: State, name: string, document: PolicyDoc
 export function addInstanceProfile(state: State, name: string, role?: string): State {
   const props: InstanceProfileProps = { name, roles: role === undefined ? [] : [role], createdAt: state.clock };
   return withResource(state, { id: instanceProfileId(name), type: "iam:instance-profile", props });
+}
+
+// A security group with the next free ID (sg-00000001 in a fresh state).
+export function addSecurityGroup(state: State, name: string, ingress: IngressRule[] = []): State {
+  const { id } = nextId(state, "sg");
+  const props: SecurityGroupProps = { groupId: id, name, description: name, ingress };
+  return withResource(state, { id, type: "ec2:security-group", props });
 }
 
 const statement = (Effect: "Allow" | "Deny") =>
