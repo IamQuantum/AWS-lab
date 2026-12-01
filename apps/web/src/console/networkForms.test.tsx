@@ -43,6 +43,7 @@ it("a port typed as a word shows the engine's InvalidParameterValue and keeps th
   await userEvent.type(screen.getByLabelText("Port or range"), "http");
   await userEvent.click(screen.getByRole("button", { name: "Add inbound rule" }));
   expect(screen.getByRole("status")).toHaveTextContent("InvalidParameterValue");
+  expect(screen.getByRole("status")).toHaveTextContent("tcp rules need FromPort and ToPort.");
   expect(screen.getByLabelText("Port or range")).toHaveValue("http");
   expect(group()?.ingress).toEqual([]);
 });

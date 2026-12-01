@@ -8,8 +8,8 @@ it.each([
   [" 80 ", tcp(80, 80)],
   ["8000-8080", tcp(8000, 8080)],
   ["8000 - 8080", tcp(8000, 8080)],
-  ["http", tcp(-1, -1)],
-  ["", tcp(-1, -1)],
+  ["http", { IpProtocol: "tcp", IpRanges: [{ CidrIp: "0.0.0.0/0" }] }],
+  ["", { IpProtocol: "tcp", IpRanges: [{ CidrIp: "0.0.0.0/0" }] }],
 ])("tcp port text %j becomes %j", (ports, expected) => {
   expect(toIpPermission("tcp", ports, "0.0.0.0/0")).toEqual(expected);
 });
