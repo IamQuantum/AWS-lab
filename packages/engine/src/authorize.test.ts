@@ -4,7 +4,7 @@ import { ANONYMOUS_ACTOR, USER_ACTOR } from "./identity";
 import { roleArn } from "./services/iam/arn";
 import type { RoleProps } from "./services/iam/types";
 import { createState } from "./state";
-import { addBucket, addManagedPolicy, addRole, allow, deny, policy } from "./testing/builders";
+import { addBucket, addInstance, addInstanceProfile, addManagedPolicy, addRole, allow, deny, policy } from "./testing/builders";
 import type { State } from "./types";
 
 const R = "arn:aws:s3:::reports";
@@ -92,4 +92,23 @@ it("an attached policy that no longer exists is skipped, not thrown", () => {
   const stale = { ...s, resources: { ...s.resources, "role:app": { ...s.resources["role:app"],
     props: { ...(s.resources["role:app"].props as RoleProps), attachedPolicies: ["Gone"] } } } };
   expect(get(stale, "role:app").reasonCode).toBe("DEFAULT_DENY");
+});
+
+// Phase 3: an instance is evaluated as the role in its instance profile.
+const instanceWithRole = (role: State) => addInstance(addInstanceProfile(role, "web", "app"), { instanceProfile: "web" });
+it("an instance reads what its profile's role may read, and the trace names the role", () => {
+  const s = instanceWithRole(addRole(createState(), "app", [policy(allow("s3:GetObject", `${R}/*`))]));
+  expect(get(s, "i-00000001")).toMatchObject({ allowed: true, reasonCode: "IDENTITY_ALLOW", trace: [{ source: "identity", owner: "role:app" }] });
+});
+it("a role trusted only by Lambda gives the instance nothing: default deny", () => {
+  const lambda = policy({ Effect: "Allow", Principal: { Service: "lambda.amazonaws.com" }, Action: "sts:AssumeRole" });
+  const s = instanceWithRole(addRole(createState(), "app", [policy(allow("s3:GetObject", `${R}/*`))], lambda));
+  expect(get(s, "i-00000001")).toMatchObject({ allowed: false, reasonCode: "DEFAULT_DENY", trace: [] });
+});
+it("an instance without a profile is denied", () => {
+  expect(get(addInstance(createState()), "i-00000001")).toMatchObject({ allowed: false, reasonCode: "DEFAULT_DENY" });
+});
+it("a bucket policy naming the role lets the instance read", () => {
+  const bucket = addBucket(createState(), "reports", { policy: policy(allow("s3:GetObject", `${R}/*`, { AWS: roleArn("app") })) });
+  expect(get(instanceWithRole(addRole(bucket, "app")), "i-00000001")).toMatchObject({ allowed: true, reasonCode: "RESOURCE_ALLOW" });
 });

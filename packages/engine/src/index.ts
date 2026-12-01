@@ -2,7 +2,7 @@ export * from "./types";
 export * from "./state";
 export * from "./result";
 export * from "./authorize";
-export { USER_ACTOR, ANONYMOUS_ACTOR } from "./identity";
+export { USER_ACTOR, ANONYMOUS_ACTOR, effectiveRole, sessionArn } from "./identity";
 export { instanceProfileArn, instanceProfileId, policyArn, policyId, roleArn, roleId } from "./services/iam/arn";
 export { execute } from "./execute";
 export { PENDING_SECONDS, STOPPING_SECONDS, tick } from "./clock";

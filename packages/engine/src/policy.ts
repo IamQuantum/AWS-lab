@@ -99,6 +99,14 @@ export function principalMatches(principal: Principal, actorArn: string | null):
   });
 }
 
+// Trust policies: may this AWS service (e.g. "ec2.amazonaws.com") assume the role? A matching Deny wins.
+export function trustAllowsService(trust: PolicyDocument, service: string): boolean {
+  const matches = statementsOf(trust).filter((s) =>
+    toArray(s.Action).some((a) => wildcardMatch(a, "sts:AssumeRole", { ignoreCase: true })) &&
+    s.Principal !== undefined && (s.Principal === "*" || toArray(s.Principal.Service ?? []).includes(service)));
+  return matches.some((s) => s.Effect === "Allow") && !matches.some((s) => s.Effect === "Deny");
+}
+
 // Action names are case-insensitive in IAM; resource ARNs are not.
 export function statementMatches(statement: PolicyStatement, action: string, resourceArn: string): boolean {
   return (

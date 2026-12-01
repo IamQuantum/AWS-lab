@@ -1,4 +1,4 @@
-import { USER_ACTOR, actorArn } from "./identity";
+import { USER_ACTOR, actorArn, effectiveRole } from "./identity";
 import { isPublicPrincipal, principalMatches, statementMatches, statementsOf, type PolicyDocument, type PolicyStatement } from "./policy";
 import { resourcePolicyFor } from "./resourcePolicy";
 import { policyId } from "./services/iam/arn";
@@ -55,8 +55,8 @@ export function authorize(state: State, actor: string, action: string, resourceA
 
 function candidates(state: State, actor: string, resource: ReturnType<typeof resourcePolicyFor>): Candidate[] {
   const out: Candidate[] = [];
-  const role = getResource(state, actor);
-  if (role?.type === "iam:role") {
+  const role = effectiveRole(state, actor); // an instance is evaluated as its instance profile's role
+  if (role) {
     const props = role.props as RoleProps;
     const addPolicy = (policy: string, doc: PolicyDocument) =>
       statementsOf(doc).forEach((statement, statementIndex) => out.push({ source: "identity", owner: role.id, policy, statementIndex, statement }));
