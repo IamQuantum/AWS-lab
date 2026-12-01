@@ -3,6 +3,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LaunchInstanceForm } from "./ec2Forms";
+import { AddInboundRuleForm, CreateSecurityGroupForm } from "./networkForms";
 import { AttachExistingPolicyForm, CreateAndAttachPolicyForm, CreateInstanceProfileForm, CreateRoleForm, PutRolePolicyForm } from "./iamForms";
 import { CreateBucketForm, PutBucketPolicyForm, PutObjectForm, PutPublicAccessBlockForm } from "./s3Forms";
 
@@ -17,6 +18,8 @@ export const FORMS: { id: string; label: string; Form: ComponentType }[] = [
   { id: "managed-policy", label: "IAM · Create and attach policy", Form: CreateAndAttachPolicyForm },
   { id: "attach-policy", label: "IAM · Attach existing policy", Form: AttachExistingPolicyForm },
   { id: "instance-profile", label: "IAM · Create instance profile", Form: CreateInstanceProfileForm },
+  { id: "security-group", label: "EC2 · Create security group", Form: CreateSecurityGroupForm },
+  { id: "inbound-rule", label: "EC2 · Add inbound rule", Form: AddInboundRuleForm },
   { id: "launch-instance", label: "EC2 · Launch instance", Form: LaunchInstanceForm },
 ];
 

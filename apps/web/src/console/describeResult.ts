@@ -12,6 +12,8 @@ const policyName = (arn: string) => arn.slice(arn.lastIndexOf("/") + 1);
 const launchedId = (r: unknown) => (r as { Instances?: { InstanceId?: string }[] }).Instances?.[0]?.InstanceId ?? "";
 const SUCCESS: Record<string, (c: Cmd, result: unknown) => string> = {
   RunInstances: (_c, r) => `Instance ${launchedId(r)} launched. It is pending and will be running in ${PENDING_SECONDS} seconds.`,
+  CreateSecurityGroup: (c, r) => `Security group ${(r as { GroupId?: string }).GroupId ?? ""} (${p(c, "GroupName")}) created.`,
+  AuthorizeSecurityGroupIngress: (c) => `Inbound rule added to ${p(c, "GroupId")}.`,
   CreateInstanceProfile: (c) => `Instance profile ${p(c, "InstanceProfileName")} created.`,
   AddRoleToInstanceProfile: (c) => `Role ${p(c, "RoleName")} added to instance profile ${p(c, "InstanceProfileName")}.`,
   CreateBucket: (c) => `Bucket ${p(c, "Bucket")} created.`,
