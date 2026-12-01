@@ -19,7 +19,7 @@ export const HELP = [
 export function runTerminal(state: State, instanceId: string, line: string): TerminalResult {
   const say = (...output: string[]): TerminalResult => ({ state, output, events: [] });
   // shortcut: no quoting, pipes or redirects; upgrade if a lab needs them
-  const words = line.trim().split(/\s+/).filter(Boolean);
+  const words = String(line ?? "").trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return say();
   const instance = getInstance(state, instanceId);
   if (!instance) return say(`This terminal needs a running instance. ${instanceId} does not exist.`);

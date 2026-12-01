@@ -38,6 +38,7 @@ const cp: Command = (state, actor, args) => {
   const p = parseS3Path(src);
   if (!p) return ["Uploads from the terminal are not supported in this lab."];
   if (!p.key) return [CP_USAGE];
+  if (dest.startsWith("s3://")) return ["Copies to S3 are not supported in this lab. Use - to print the object."];
   return s3Call(state, actor, "GetObject", { Bucket: p.bucket, Key: p.key }, (r: { Body?: string; ContentLength: number }) => {
     if (dest !== "-") return [`download: ${src} to ${dest}`];
     return r.Body === undefined ? [`(metadata-only object, ${r.ContentLength} bytes)`] : r.Body.split("\n");

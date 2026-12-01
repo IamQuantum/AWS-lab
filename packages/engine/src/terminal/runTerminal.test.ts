@@ -88,3 +88,10 @@ it("help lists the commands; an empty line prints nothing and changes nothing", 
   const s = scene();
   expect(runTerminal(s, "i-00000001", "   ")).toEqual({ state: s, output: [], events: [] });
 });
+it("a copy to another S3 location is refused, never reported as a download", () => {
+  expect(run("aws s3 cp s3://reports/q1.txt s3://reports/q2.txt")).toEqual(["Copies to S3 are not supported in this lab. Use - to print the object."]);
+});
+it("a missing line from an untyped caller prints nothing instead of throwing", () => {
+  const s = scene();
+  expect(runTerminal(s, "i-00000001", undefined as unknown as string)).toEqual({ state: s, output: [], events: [] });
+});
