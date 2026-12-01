@@ -24,4 +24,5 @@ export type InstanceProps = {
 
 export const MAX_INSTANCES = 20;
 // Documentation range (RFC 5737): never a real host. n is the instance's sequence number.
+export const MAX_LAUNCHES = 254; // 203.0.113.1 to .254
 export const publicIpFor = (n: number): string => `203.0.113.${n}`;

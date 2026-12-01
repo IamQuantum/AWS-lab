@@ -8,7 +8,7 @@ import { defineAction, type ErasedAction } from "../types";
 import { instanceArn } from "./arn";
 import { nextId } from "./ids";
 import { getInstance, getSecurityGroup, isLive } from "./lookup";
-import { MAX_INSTANCES, publicIpFor, type InstanceProps, type InstanceState } from "./types";
+import { MAX_INSTANCES, MAX_LAUNCHES, publicIpFor, type InstanceProps, type InstanceState } from "./types";
 
 const runParams = fromSchema(z.strictObject({
   ImageId: z.string().optional(),
@@ -44,6 +44,10 @@ const RunInstances = defineAction({
       return fail(state, "InstanceLimitExceeded", `You have reached the lab's limit of ${MAX_INSTANCES} instances. Terminate one to launch another.`);
     }
     const { id, n } = nextId(state, "i");
+    // shortcut: IPs come from one /24, so a lab gets 254 launches in total; upgrade with the other RFC 5737 ranges if a lab needs more
+    if (n > MAX_LAUNCHES) {
+      return fail(state, "InstanceLimitExceeded", `This lab has used all ${MAX_LAUNCHES} public IP addresses. Reset the lab to launch more instances.`);
+    }
     const props: InstanceProps = {
       instanceId: id, imageId: p.ImageId ?? "ami-lab", instanceType: p.InstanceType ?? "t3.micro",
       state: "pending", stateSince: state.clock, securityGroupIds: groups, publicIp: publicIpFor(n), launchedAt: state.clock,

@@ -89,3 +89,12 @@ it("does not mutate a frozen input", () => {
   expect(code(launch(s))).toBe("OK");
   expect(instance(s)?.state).toBe("running");
 });
+it("after 254 launches the documentation range is used up: the next is InstanceLimitExceeded, never a bad IP", () => {
+  const last = addInstance(createState(), { instanceId: "i-000000fe", publicIp: "203.0.113.254", state: "terminated" });
+  const r = launch(last);
+  expect(code(r)).toBe("InstanceLimitExceeded");
+  expect(r.state).toBe(last);
+  expect(launch(addInstance(createState(), { instanceId: "i-000000fd", state: "terminated" }))).toMatchObject({
+    ok: true, result: { Instances: [{ InstanceId: "i-000000fe", PublicIpAddress: "203.0.113.254" }] },
+  });
+});
