@@ -53,8 +53,20 @@ it("get-caller-identity prints the assumed-role session as AWS's JSON", () => {
 });
 it("under a Lambda-only trust policy there are no credentials, and S3 is denied", () => {
   const s = scene(READ, LAMBDA_TRUST);
-  expect(run("aws sts get-caller-identity", s)).toEqual(["Unable to locate credentials. You can configure credentials by attaching an instance profile with a role."]);
+  expect(run("aws sts get-caller-identity", s)).toEqual([
+    "Unable to locate credentials.", "# Role app's trust policy does not allow ec2.amazonaws.com to assume it, so this instance cannot use it.",
+  ]);
   expect(run("aws s3 ls", s)[0]).toMatch(/^An error occurred \(AccessDenied\) when calling the ListBuckets operation: /);
+});
+it("without a profile, or with an empty one, the reason says which", () => {
+  const bare = addInstance(createState());
+  expect(run("aws sts get-caller-identity", bare)).toEqual([
+    "Unable to locate credentials.", "# i-00000001 has no instance profile. Launch it with one whose role trusts ec2.amazonaws.com.",
+  ]);
+  const empty = addInstance(addInstanceProfile(createState(), "web"), { instanceProfile: "web" });
+  expect(run("aws sts get-caller-identity", empty)).toEqual([
+    "Unable to locate credentials.", "# Instance profile web holds no role. Add one with AddRoleToInstanceProfile.",
+  ]);
 });
 it.each<InstanceState>(["pending", "stopped", "terminated"])("a %s instance gets the running-instance message", (state) => {
   expect(run("aws s3 ls", scene(READ, undefined, state))).toEqual([`This terminal needs a running instance. i-00000001 is ${state}.`]);
