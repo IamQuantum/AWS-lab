@@ -1,6 +1,6 @@
 // Test helpers: put resources straight into state, skipping execute(), to set up a scene in one line.
-import { policyId, roleId } from "../services/iam/arn";
-import type { ManagedPolicyProps, RoleProps } from "../services/iam/types";
+import { instanceProfileId, policyId, roleId } from "../services/iam/arn";
+import type { InstanceProfileProps, ManagedPolicyProps, RoleProps } from "../services/iam/types";
 import type { PolicyDocument, PolicyStatement, Principal } from "../policy";
 import { bucketId, objectId } from "../services/s3/arn";
 import type { BucketProps, ObjectProps } from "../services/s3/types";
@@ -44,6 +44,12 @@ export function addManagedPolicy(state: State, name: string, document: PolicyDoc
     s = withResource(s, { ...role, props: { ...rp, attachedPolicies: [...rp.attachedPolicies, name] } });
   }
   return s;
+}
+
+// An instance profile, optionally holding one (existing) role.
+export function addInstanceProfile(state: State, name: string, role?: string): State {
+  const props: InstanceProfileProps = { name, roles: role === undefined ? [] : [role], createdAt: state.clock };
+  return withResource(state, { id: instanceProfileId(name), type: "iam:instance-profile", props });
 }
 
 const statement = (Effect: "Allow" | "Deny") =>

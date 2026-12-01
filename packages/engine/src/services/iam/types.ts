@@ -12,5 +12,8 @@ export type RoleProps = {
 // Resource type "iam:policy".
 export type ManagedPolicyProps = { name: string; document: PolicyDocument; description?: string; createdAt: number };
 
+// Resource type "iam:instance-profile". Holds at most one role, as in AWS.
+export type InstanceProfileProps = { name: string; roles: string[]; createdAt: number };
+
 export const ROLE_NAME = /^[\w+=,.@-]{1,64}$/;
 export const POLICY_NAME = /^[\w+=,.@-]{1,128}$/;

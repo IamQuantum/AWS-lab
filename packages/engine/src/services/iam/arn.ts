@@ -2,6 +2,8 @@ import { ACCOUNT_ID } from "../../types";
 
 export const roleId = (name: string): string => `role:${name}`;
 export const roleArn = (name: string): string => `arn:aws:iam::${ACCOUNT_ID}:role/${name}`;
+export const instanceProfileId = (name: string): string => `instance-profile:${name}`;
+export const instanceProfileArn = (name: string): string => `arn:aws:iam::${ACCOUNT_ID}:instance-profile/${name}`;
 export const policyId = (name: string): string => `policy:${name}`;
 export const policyArn = (name: string): string => `arn:aws:iam::${ACCOUNT_ID}:policy/${name}`;
 
