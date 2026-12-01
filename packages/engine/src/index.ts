@@ -5,6 +5,7 @@ export * from "./authorize";
 export { USER_ACTOR, ANONYMOUS_ACTOR } from "./identity";
 export { instanceProfileArn, instanceProfileId, policyArn, policyId, roleArn, roleId } from "./services/iam/arn";
 export { execute } from "./execute";
+export { PENDING_SECONDS, STOPPING_SECONDS, tick } from "./clock";
 export { defineAction, type ActionDefinition, type ErasedAction, type Parsed, type ServiceModule, type ServiceRegistry } from "./services/types";
 export { fromSchema } from "./services/params";
 export { getInstanceProfile } from "./services/iam/lookup";
