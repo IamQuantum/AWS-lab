@@ -109,3 +109,19 @@ export function AttachExistingPolicyForm() {
     </CommandForm>
   );
 }
+
+export function CreateInstanceProfileForm() {
+  const [name, setName] = useState("");
+  const [role, setRole] = useState("");
+  return (
+    <CommandForm title="Create instance profile" submitLabel="Create profile"
+      // The role is added only if the profile was created (CommandForm stops at the first failure).
+      commands={() => [
+        { service: "iam", action: "CreateInstanceProfile", params: { InstanceProfileName: name } },
+        { service: "iam", action: "AddRoleToInstanceProfile", params: { InstanceProfileName: name, RoleName: role } },
+      ]}>
+      <Field label="Profile name">{(id) => <Input id={id} required value={name} onChange={(e) => setName(e.target.value)} placeholder="web" />}</Field>
+      <RoleSelect value={role} onChange={setRole} />
+    </CommandForm>
+  );
+}

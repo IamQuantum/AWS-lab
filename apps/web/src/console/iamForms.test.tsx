@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it } from "vitest";
 import { labStore, resetLab } from "@/store/labStore";
 import { EC2_TRUST_JSON } from "./ec2Trust";
-import { AttachExistingPolicyForm, CreateAndAttachPolicyForm, CreateRoleForm } from "./iamForms";
+import { AttachExistingPolicyForm, CreateAndAttachPolicyForm, CreateInstanceProfileForm, CreateRoleForm } from "./iamForms";
 
 beforeEach(() => resetLab());
 const run = labStore.getState().run;
@@ -54,4 +54,16 @@ it("Attach existing policy attaches a policy that already exists to another role
   await userEvent.click(screen.getByRole("button", { name: "Attach policy" }));
   expect(screen.getByRole("status")).toHaveTextContent("Policy ReadReports attached to role b.");
   expect((labStore.getState().state.resources["role:b"].props as RoleProps).attachedPolicies).toEqual(["ReadReports"]);
+});
+it("Create profile makes the profile and puts the role in it; a taken name keeps the fields", async () => {
+  run({ service: "iam", action: "CreateRole", params: { RoleName: "app", AssumeRolePolicyDocument: EC2_TRUST_JSON } });
+  render(<CreateInstanceProfileForm />);
+  await userEvent.type(screen.getByLabelText("Profile name"), "web");
+  await userEvent.selectOptions(screen.getByLabelText("Role"), "app");
+  await userEvent.click(screen.getByRole("button", { name: "Create profile" }));
+  expect(labStore.getState().state.resources["instance-profile:web"]?.props).toMatchObject({ roles: ["app"] });
+  expect(screen.getByRole("status")).toHaveTextContent("Role app added to instance profile web.");
+  await userEvent.click(screen.getByRole("button", { name: "Create profile" }));
+  expect(screen.getByRole("status")).toHaveTextContent("EntityAlreadyExists");
+  expect(screen.getByLabelText("Profile name")).toHaveValue("web");
 });

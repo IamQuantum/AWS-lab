@@ -36,3 +36,10 @@ it.each([
   const ok: Result = { ok: true, state: s, result: {}, events: [] };
   expect(describeResult(ok, command)).toEqual({ tone: "allowed", title: "OK", ...(detail && { detail }) });
 });
+it("success copy can read the result: a launch names the new instance", () => {
+  const launched: Result = { ok: true, state: s, result: { Instances: [{ InstanceId: "i-00000007" }] }, events: [] };
+  expect(describeResult(launched, { action: "RunInstances", params: { MinCount: 1, MaxCount: 1 } }).detail)
+    .toBe("Instance i-00000007 launched. It is pending and will be running in 3 seconds.");
+  const ok: Result = { ok: true, state: s, result: {}, events: [] };
+  expect(describeResult(ok, { action: "CreateInstanceProfile", params: { InstanceProfileName: "web" } }).detail).toBe("Instance profile web created.");
+});
