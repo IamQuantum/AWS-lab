@@ -45,7 +45,8 @@ export function ConsoleTabs() {
           <Form key={formId} />
         </div>
       </TabsContent>
-      <TabsContent value="terminal" className="min-h-0 flex-1 p-3">
+      {/* forceMount: the terminal stays mounted while hidden, so its scrollback survives a trip to the Console. */}
+      <TabsContent value="terminal" forceMount className="min-h-0 flex-1 p-3 data-[state=inactive]:hidden">
         <TerminalPanel />
       </TabsContent>
     </Tabs>
