@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it } from "vitest";
 import { labStore, resetLab } from "@/store/labStore";
+import { ConsoleTabs } from "@/console/ConsoleTabs";
 import { TerminalPanel } from "./TerminalPanel";
 
 const TRUST = JSON.stringify({ Statement: { Effect: "Allow", Principal: { Service: "ec2.amazonaws.com" }, Action: "sts:AssumeRole" } });
@@ -80,4 +81,38 @@ it("the output can take keyboard focus, so it can be scrolled without a mouse", 
   launch();
   render(<TerminalPanel />);
   expect(log()).toHaveAttribute("tabindex", "0");
+});
+// Review fix 1: the scrollback survives a trip to the Console tab and back.
+it("switching to Console and back keeps the scrollback and history", async () => {
+  launch();
+  render(<ConsoleTabs />);
+  await userEvent.click(screen.getByRole("tab", { name: "Terminal" }));
+  await enter("i-00000001", "help");
+  await userEvent.click(screen.getByRole("tab", { name: "Console" }));
+  await userEvent.click(screen.getByRole("tab", { name: "Terminal" }));
+  expect(log()).toHaveTextContent("i-00000001$ help");
+  screen.getByLabelText("Command for i-00000001").focus();
+  await userEvent.keyboard("{ArrowUp}");
+  expect(screen.getByLabelText("Command for i-00000001")).toHaveValue("help");
+});
+// Review fix 4: once shown, the terminal stays on its instance even if an earlier one starts running.
+it("the shown instance does not change when another one starts running", () => {
+  const { run } = labStore.getState();
+  launch();
+  run({ service: "ec2", action: "StopInstances", params: { InstanceIds: ["i-00000001"] } });
+  run({ service: "ec2", action: "RunInstances", params: { MinCount: 1, MaxCount: 1 } });
+  labStore.getState().tick(3);
+  run({ service: "ec2", action: "StartInstances", params: { InstanceIds: ["i-00000001"] } });
+  render(<TerminalPanel />);
+  expect(screen.getByLabelText("Command for i-00000002")).toBeInTheDocument();
+  act(() => labStore.getState().tick(3));
+  expect(screen.getByLabelText("Command for i-00000002")).toBeInTheDocument();
+});
+// Review fix 7: each instance's output is its own region, so switching is not read out as new output.
+it("switching instance swaps in a different output region", async () => {
+  launch(2);
+  render(<TerminalPanel />);
+  const first = log();
+  await userEvent.selectOptions(screen.getByLabelText("Instance"), "i-00000002 · running");
+  expect(log()).not.toBe(first);
 });

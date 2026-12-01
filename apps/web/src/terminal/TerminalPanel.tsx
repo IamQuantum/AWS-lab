@@ -21,6 +21,10 @@ export function TerminalPanel() {
   const current = instances.find((i) => i.instanceId === chosen) ?? instances.find((i) => i.state === "running") ?? instances[0];
   const id = current?.instanceId ?? "";
   const session = sessions[id] ?? EMPTY_SESSION;
+  // Stay on the first instance shown, even if an earlier one starts running later.
+  useEffect(() => {
+    if (!chosen && id) setChosen(id);
+  }, [chosen, id]);
   // Keep the newest line in view.
   useEffect(() => {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
@@ -53,8 +57,9 @@ export function TerminalPanel() {
           {instances.map((i) => <NativeSelectOption key={i.instanceId} value={i.instanceId}>{optionText(i)}</NativeSelectOption>)}
         </NativeSelect>
       </div>
-      {/* tabIndex: keyboard users can focus the output and scroll back through it (audit fix 1). */}
-      <div ref={logRef} role="log" aria-label="Terminal output" tabIndex={0}
+      {/* tabIndex: keyboard users can focus the output and scroll back through it. key: each instance gets its own
+          log region, so switching is not read out as new output. */}
+      <div key={id} ref={logRef} role="log" aria-label="Terminal output" tabIndex={0}
         className="focus-visible:outline-2 focus-visible:outline-action-indicator min-h-0 flex-1 overflow-auto rounded-[var(--radius)] border border-divider bg-bg p-2 font-mono text-sm whitespace-pre-wrap break-all">
         {session.lines.map((l, n) => (
           <div key={n} className={l.kind === "input" ? "text-text-secondary" : "text-text"}>
