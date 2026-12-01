@@ -50,7 +50,7 @@ const running = (s: State) => tick(s, 3).state;
 it("a running instance sits in the middle column with its state and IP, and buckets move right", () => {
   const s = running(apply(createState(), ["s3", "CreateBucket", { Bucket: "reports" }], [...LAUNCH]));
   const node = flow(s).nodes.find((n) => n.id === "i-00000001");
-  expect(node).toMatchObject({ position: { x: 360, y: 0 }, ariaLabel: "EC2 instance i-00000001, running",
+  expect(node).toMatchObject({ position: { x: 360, y: 44 }, ariaLabel: "EC2 instance i-00000001, running",
     data: { kind: "instance", label: "i-00000001", detail: "running · 203.0.113.1" } });
   expect(pos(s, "bucket:reports")).toEqual({ x: 720, y: 0 });
 });
@@ -72,5 +72,16 @@ it("twenty instances get twenty rows in the middle column", () => {
   let s = createState();
   for (let i = 0; i < 20; i++) s = apply(s, [...LAUNCH]);
   const xs = flow(s).nodes.map((n) => [n.position.x, n.position.y]);
-  expect(xs).toEqual(Array.from({ length: 20 }, (_, i) => [360, i * 88]));
+  expect(xs).toEqual(Array.from({ length: 20 }, (_, i) => [360, i * 88 + 44]));
+});
+// Review fix 2: the instance column sits half a row lower, so a role's straight line to a bucket in the same row
+// passes between instance cards, not through one.
+it("a role-to-bucket line in the demo layout does not cross the instance card", () => {
+  const s = running(apply(createState(), ["s3", "CreateBucket", { Bucket: "reports" }],
+    ["iam", "CreateRole", { RoleName: "app", AssumeRolePolicyDocument: TRUST }], [...LAUNCH]));
+  const { nodes } = flow(s);
+  const at = (id: string) => nodes.find((n) => n.id === id)!;
+  const [role, bucket, inst] = [at("role:app"), at("bucket:reports"), at("i-00000001")];
+  const lineY = (role.position.y + bucket.position.y) / 2 + 52 / 2;
+  expect(lineY < inst.position.y || lineY > inst.position.y + 52).toBe(true);
 });
