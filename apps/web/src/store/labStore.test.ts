@@ -61,3 +61,12 @@ it("runTerminal runs a line as the instance and returns its output", () => {
   expect(store.getState().runTerminal("i-00000001", "aws s3 cp s3://reports/q1.txt -")[0]).toMatch(/NoSuchKey/);
   expect(store.getState().runTerminal("i-00000001", "help")[0]).toBe("Commands run as this instance's role:");
 });
+// Audit fix 3: a state change made by the clock is put into words for screen readers.
+it("a tick that changes an instance says so; an idle tick keeps the last announcement", () => {
+  const store = launched();
+  expect(store.getState().announcement).toBe("");
+  store.getState().tick(3);
+  expect(store.getState().announcement).toBe("Instance i-00000001 is running.");
+  store.getState().tick(1);
+  expect(store.getState().announcement).toBe("Instance i-00000001 is running.");
+});

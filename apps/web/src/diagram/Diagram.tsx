@@ -15,6 +15,7 @@ const edgeTypes = { access: AccessEdge };
 export function Diagram({ onSelect }: { onSelect: (resourceId: string) => void }) {
   const state = useLab((s) => s.state);
   const lines = useLab((s) => s.connections);
+  const announcement = useLab((s) => s.announcement);
   const { nodes, edges } = useMemo(() => toFlow(state, lines), [state, lines]);
   return (
     <SelectResource.Provider value={onSelect}>
@@ -37,6 +38,8 @@ export function Diagram({ onSelect }: { onSelect: (resourceId: string) => void }
           <AutoFit count={nodes.length} />
         </ReactFlow>
         {/* The lines as text: screen readers read this list, and announce lines that appear or disappear. */}
+        {/* Changes the clock makes (an instance now running) are said out loud too (audit fix 3). */}
+        <p data-testid="state-announcer" aria-live="polite" className="sr-only">{announcement}</p>
         <ul aria-label="Connections" aria-live="polite" className="sr-only">
           {lines.length === 0
             ? <li>No role, instance or the internet can reach anything yet.</li>

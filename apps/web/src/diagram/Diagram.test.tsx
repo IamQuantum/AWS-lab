@@ -38,3 +38,11 @@ it("an instance is a button named with its state", () => {
   render(<Diagram onSelect={() => {}} />);
   expect(screen.getByRole("button", { name: "EC2 instance i-00000001, running" })).toBeInTheDocument();
 });
+it("announces instance state changes made by the clock in a polite live region", () => {
+  labStore.getState().run({ service: "ec2", action: "RunInstances", params: { MinCount: 1, MaxCount: 1 } });
+  render(<Diagram onSelect={() => {}} />);
+  const region = screen.getByTestId("state-announcer");
+  expect(region).toHaveAttribute("aria-live", "polite");
+  act(() => labStore.getState().tick(3));
+  expect(region).toHaveTextContent("Instance i-00000001 is running.");
+});
