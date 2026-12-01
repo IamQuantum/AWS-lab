@@ -2,12 +2,13 @@ import {
   bucketArn, getResource, listResources, policyArn, roleArn,
   type BucketProps, type Command, type ObjectProps, type RoleProps, type State,
 } from "@aws-lab/engine";
+import { describeInstance } from "./describeInstance";
 
 export type ResourceDetails = {
   title: string;
   arn: string;
   facts: { label: string; value: string; mono?: boolean }[];
-  deletes: { label: string; command: Omit<Command, "actor"> }[];
+  actions: { label: string; command: Omit<Command, "actor"> }[];
 };
 
 const list = (items: string[]) => (items.length ? items.join(", ") : "none");
@@ -27,7 +28,7 @@ export function describeResource(state: State, resourceId: string): ResourceDeta
         { label: "Bucket policy", value: b.policy ? "set" : "none" },
         { label: "Objects", value: list(keys), mono: true },
       ],
-      deletes: [
+      actions: [
         ...keys.map((key) => ({ label: `Delete ${key}`, command: { service: "s3" as const, action: "DeleteObject", params: { Bucket: b.name, Key: key } } })),
         { label: "Delete bucket", command: { service: "s3", action: "DeleteBucket", params: { Bucket: b.name } } },
       ],
@@ -43,7 +44,7 @@ export function describeResource(state: State, resourceId: string): ResourceDeta
         { label: "Inline policies", value: list(inline) },
         { label: "Attached policies", value: list(r.attachedPolicies) },
       ],
-      deletes: [
+      actions: [
         ...inline.map((name) => ({ label: `Delete inline policy ${name}`,
           command: { service: "iam" as const, action: "DeleteRolePolicy", params: { RoleName: r.name, PolicyName: name } } })),
         ...r.attachedPolicies.map((name) => ({ label: `Detach ${name}`,
@@ -52,5 +53,6 @@ export function describeResource(state: State, resourceId: string): ResourceDeta
       ],
     };
   }
+  if (resource?.type === "ec2:instance") return describeInstance(state, resourceId);
   return null;
 }

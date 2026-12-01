@@ -44,7 +44,7 @@ export function DetailsSheet({ resourceId, onClose }: { resourceId: string | nul
               ))}
             </dl>
             <div className="flex flex-col gap-2 px-4">
-              {details.deletes.map((d) => (
+              {details.actions.map((d) => (
                 <Button key={d.label} variant="outline" size="sm" className="justify-start"
                   onClick={() => setOutcome({ result: labStore.getState().run(d.command), command: d.command })}>
                   {d.label}

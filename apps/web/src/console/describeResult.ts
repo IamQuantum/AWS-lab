@@ -5,6 +5,7 @@ export type ResultView = { tone: Tone; title: string; detail?: string };
 
 type Cmd = Pick<Command, "action" | "params">;
 const p = (c: Cmd, k: string) => String(c.params[k] ?? "");
+const ids = (c: Cmd) => (Array.isArray(c.params.InstanceIds) ? c.params.InstanceIds.join(", ") : "");
 const policyName = (arn: string) => arn.slice(arn.lastIndexOf("/") + 1);
 
 // Display copy only: what a successful command did, in words.
@@ -21,6 +22,10 @@ const SUCCESS: Record<string, (c: Cmd) => string> = {
   DeleteRolePolicy: (c) => `Inline policy ${p(c, "PolicyName")} deleted from role ${p(c, "RoleName")}.`,
   CreatePolicy: (c) => `Policy ${p(c, "PolicyName")} created.`,
   AttachRolePolicy: (c) => `Policy ${policyName(p(c, "PolicyArn"))} attached to role ${p(c, "RoleName")}.`,
+  StopInstances: (c) => `Instance ${ids(c)} is stopping.`,
+  StartInstances: (c) => `Instance ${ids(c)} is starting.`,
+  TerminateInstances: (c) => `Instance ${ids(c)} terminated.`,
+  RevokeSecurityGroupIngress: (c) => `Rule removed from ${p(c, "GroupId")}.`,
   DetachRolePolicy: (c) => `Policy ${policyName(p(c, "PolicyArn"))} detached from role ${p(c, "RoleName")}.`,
 };
 

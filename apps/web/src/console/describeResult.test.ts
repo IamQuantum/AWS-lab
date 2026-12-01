@@ -27,6 +27,10 @@ it.each([
   [{ service: "iam", action: "CreateRole", params: { RoleName: "app" } }, "Role app created."],
   [{ service: "iam", action: "AttachRolePolicy", params: { RoleName: "app", PolicyArn: "arn:aws:iam::123456789012:policy/ReadReports" } }, "Policy ReadReports attached to role app."],
   [{ service: "s3", action: "DeleteObject", params: { Bucket: "reports", Key: "q1.txt" } }, "Object q1.txt deleted from reports."],
+  [{ service: "ec2", action: "StopInstances", params: { InstanceIds: ["i-00000001"] } }, "Instance i-00000001 is stopping."],
+  [{ service: "ec2", action: "StartInstances", params: { InstanceIds: ["i-00000001"] } }, "Instance i-00000001 is starting."],
+  [{ service: "ec2", action: "TerminateInstances", params: { InstanceIds: ["i-00000001"] } }, "Instance i-00000001 terminated."],
+  [{ service: "ec2", action: "RevokeSecurityGroupIngress", params: { GroupId: "sg-00000001", IpPermissions: [] } }, "Rule removed from sg-00000001."],
   [{ service: "s3", action: "SomethingNew", params: {} }, undefined],
 ] as const)("a successful %j says %s", (command, detail) => {
   const ok: Result = { ok: true, state: s, result: {}, events: [] };

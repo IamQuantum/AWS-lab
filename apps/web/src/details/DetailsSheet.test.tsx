@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { labStore, resetLab } from "@/store/labStore";
@@ -27,5 +27,15 @@ it("deleting in the right order removes the role and closes the drawer", async (
   await userEvent.click(screen.getByRole("button", { name: "Delete inline policy read" }));
   await userEvent.click(screen.getByRole("button", { name: "Delete role" }));
   expect(labStore.getState().state.resources["role:app"]).toBeUndefined();
+  expect(onClose).toHaveBeenCalled();
+});
+it("Stop on a running instance says what happened; Terminate closes the drawer", async () => {
+  labStore.getState().run({ service: "ec2", action: "RunInstances", params: { MinCount: 1, MaxCount: 1 } });
+  act(() => labStore.getState().tick(3));
+  const onClose = vi.fn();
+  render(<DetailsSheet resourceId="i-00000001" onClose={onClose} />);
+  await userEvent.click(screen.getByRole("button", { name: "Stop" }));
+  expect(screen.getByRole("status")).toHaveTextContent("Instance i-00000001 is stopping.");
+  await userEvent.click(screen.getByRole("button", { name: "Terminate" }));
   expect(onClose).toHaveBeenCalled();
 });
