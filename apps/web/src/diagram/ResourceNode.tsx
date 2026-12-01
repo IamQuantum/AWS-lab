@@ -1,5 +1,5 @@
 import { Handle, Position, type NodeProps } from "@xyflow/react";
-import { Database, Globe, KeyRound } from "lucide-react";
+import { Database, Globe, KeyRound, Server } from "lucide-react";
 import { useContext } from "react";
 import type { ResourceFlowNode } from "./toFlow";
 import { SelectResource } from "./selectContext";
@@ -8,18 +8,18 @@ const look = {
   role: { Icon: KeyRound, type: "IAM role" },
   bucket: { Icon: Database, type: "S3 bucket" },
   internet: { Icon: Globe, type: "Internet" },
+  instance: { Icon: Server, type: "EC2 instance" },
 } as const;
 
 export function ResourceNode({ data }: NodeProps<ResourceFlowNode>) {
   const select = useContext(SelectResource);
   const { Icon, type } = look[data.kind];
-  const name = data.kind === "internet" ? "The internet" : `${type} ${data.label}`;
   return (
     <>
       <Handle type="target" position={Position.Left} className="!invisible" />
       <button
         type="button"
-        aria-label={name}
+        aria-label={data.ariaName}
         data-resource-id={data.resourceId}
         onClick={() => select(data.resourceId)}
         // nodrag nopan: a click on the node must not start a canvas pan (React Flow's convention)
@@ -29,6 +29,7 @@ export function ResourceNode({ data }: NodeProps<ResourceFlowNode>) {
         <span className="flex flex-col">
           <span className="text-xs font-medium uppercase tracking-wider text-text-label">{type}</span>
           <span className="text-sm text-text">{data.label}</span>
+          {data.detail && <span className="text-xs text-text-secondary">{data.detail}</span>}
         </span>
       </button>
       <Handle type="source" position={Position.Right} className="!invisible" />

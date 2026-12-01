@@ -1,9 +1,9 @@
-import { connections, createState, execute, USER_ACTOR, type State } from "@aws-lab/engine";
+import { connections, createState, execute, tick, USER_ACTOR, type State } from "@aws-lab/engine";
 import { expect, it } from "vitest";
 import { toFlow } from "./toFlow";
 
 const TRUST = JSON.stringify({ Statement: { Effect: "Allow", Principal: { Service: "ec2.amazonaws.com" }, Action: "sts:AssumeRole" } });
-function apply(s: State, ...cmds: [service: "s3" | "iam", action: string, params: Record<string, unknown>][]): State {
+function apply(s: State, ...cmds: [service: "s3" | "iam" | "ec2", action: string, params: Record<string, unknown>][]): State {
   for (const [service, action, params] of cmds) {
     const r = execute(s, { service, action, params, actor: USER_ACTOR });
     if (!r.ok) throw new Error(`${action}: ${r.error.code}`);
@@ -42,4 +42,35 @@ it("the internet node appears only when a connection starts at anonymous", () =>
   const { nodes, edges } = flow(open);
   expect(nodes.find((n) => n.data.kind === "internet")).toMatchObject({ id: "anonymous", ariaLabel: "The internet" });
   expect(edges).toEqual([expect.objectContaining({ source: "anonymous", target: "bucket:site" })]);
+});
+
+// Phase 3b: instances sit in a middle column; the internet reaches instances open on port 80.
+const LAUNCH = ["ec2", "RunInstances", { MinCount: 1, MaxCount: 1 }] as const;
+const running = (s: State) => tick(s, 3).state;
+it("a running instance sits in the middle column with its state and IP, and buckets move right", () => {
+  const s = running(apply(createState(), ["s3", "CreateBucket", { Bucket: "reports" }], [...LAUNCH]));
+  const node = flow(s).nodes.find((n) => n.id === "i-00000001");
+  expect(node).toMatchObject({ position: { x: 360, y: 0 }, ariaLabel: "EC2 instance i-00000001, running",
+    data: { kind: "instance", label: "i-00000001", detail: "running · 203.0.113.1" } });
+  expect(pos(s, "bucket:reports")).toEqual({ x: 720, y: 0 });
+});
+it("an instance's Name is its label, and a terminated instance is not drawn", () => {
+  const named = apply(createState(), ["ec2", "RunInstances", { MinCount: 1, MaxCount: 1, Name: "web-1" }]);
+  expect(flow(named).nodes[0].data).toMatchObject({ label: "web-1", detail: "pending · 203.0.113.1" });
+  const gone = apply(named, ["ec2", "TerminateInstances", { InstanceIds: ["i-00000001"] }]);
+  expect(flow(gone).nodes).toEqual([]);
+});
+it("a web line from the internet to an instance open on port 80", () => {
+  const s = running(apply(createState(), ["ec2", "CreateSecurityGroup", { GroupName: "web", Description: "web" }],
+    ["ec2", "AuthorizeSecurityGroupIngress", { GroupId: "sg-00000001", IpPermissions: [{ IpProtocol: "tcp", FromPort: 80, ToPort: 80, IpRanges: [{ CidrIp: "0.0.0.0/0" }] }] }],
+    ["ec2", "RunInstances", { MinCount: 1, MaxCount: 1, SecurityGroupIds: ["sg-00000001"] }]));
+  const { nodes, edges } = flow(s);
+  expect(nodes.map((n) => n.id)).toEqual(["anonymous", "i-00000001"]);
+  expect(edges).toEqual([expect.objectContaining({ id: "anonymous->i-00000001", data: { access: ["web"] } })]);
+});
+it("twenty instances get twenty rows in the middle column", () => {
+  let s = createState();
+  for (let i = 0; i < 20; i++) s = apply(s, [...LAUNCH]);
+  const xs = flow(s).nodes.map((n) => [n.position.x, n.position.y]);
+  expect(xs).toEqual(Array.from({ length: 20 }, (_, i) => [360, i * 88]));
 });

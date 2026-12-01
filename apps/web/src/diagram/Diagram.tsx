@@ -39,12 +39,12 @@ export function Diagram({ onSelect }: { onSelect: (resourceId: string) => void }
         {/* The lines as text: screen readers read this list, and announce lines that appear or disappear. */}
         <ul aria-label="Connections" aria-live="polite" className="sr-only">
           {lines.length === 0
-            ? <li>No role or the internet can reach a bucket yet.</li>
+            ? <li>No role, instance or the internet can reach anything yet.</li>
             : lines.map((c) => <li key={`${c.from}->${c.to}`}>{connectionText(c)}</li>)}
         </ul>
         {nodes.length === 0 && (
           <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-text-secondary">
-            Create a bucket or a role to see it here.
+            Create a bucket, a role or an instance to see it here.
           </p>
         )}
       </div>

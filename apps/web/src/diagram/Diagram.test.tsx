@@ -8,7 +8,7 @@ beforeEach(() => resetLab());
 
 it("shows a hint when there is nothing to draw", () => {
   render(<Diagram onSelect={() => {}} />);
-  expect(screen.getByText("Create a bucket or a role to see it here.")).toBeInTheDocument();
+  expect(screen.getByText("Create a bucket, a role or an instance to see it here.")).toBeInTheDocument();
 });
 it("renders a node button per resource and reports which one was chosen", async () => {
   labStore.getState().run({ service: "s3", action: "CreateBucket", params: { Bucket: "reports" } });
@@ -26,9 +26,15 @@ it("lists every connection as text for screen readers, and the list updates live
   render(<Diagram onSelect={() => {}} />);
   const list = screen.getByRole("list", { name: "Connections" });
   expect(list).toHaveAttribute("aria-live", "polite");
-  expect(list).toHaveTextContent("No role or the internet can reach a bucket yet.");
+  expect(list).toHaveTextContent("No role, instance or the internet can reach anything yet.");
   act(() => {
     run({ service: "iam", action: "PutRolePolicy", params: { RoleName: "app", PolicyName: "r", PolicyDocument: JSON.stringify({ Statement: { Effect: "Allow", Action: ["s3:GetObject", "s3:ListBucket"], Resource: ["arn:aws:s3:::reports", "arn:aws:s3:::reports/*"] } }) } });
   });
   expect(screen.getByText("IAM role app can read and list bucket reports")).toBeInTheDocument();
+});
+it("an instance is a button named with its state", () => {
+  labStore.getState().run({ service: "ec2", action: "RunInstances", params: { MinCount: 1, MaxCount: 1 } });
+  act(() => labStore.getState().tick(3));
+  render(<Diagram onSelect={() => {}} />);
+  expect(screen.getByRole("button", { name: "EC2 instance i-00000001, running" })).toBeInTheDocument();
 });
