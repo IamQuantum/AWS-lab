@@ -1,13 +1,14 @@
 import { z } from "zod";
 import { fail, ok } from "../../result";
-import { getResource, listResources, withResource, withoutResource } from "../../state";
+import { listResources, withResource, withoutResource } from "../../state";
 import type { EngineError, Result, State } from "../../types";
 import { parseCidr } from "../../util/cidr";
 import { fromSchema } from "../params";
 import { defineAction, type ErasedAction } from "../types";
 import { securityGroupArn } from "./arn";
 import { nextId } from "./ids";
-import type { IngressRule, SecurityGroupProps } from "./types";
+import { getSecurityGroup, isLive } from "./lookup";
+import type { IngressRule, InstanceProps, SecurityGroupProps } from "./types";
 
 // AWS's own IpPermissions shape, so examples pasted from the docs work. IPv4 only: Ipv6Ranges is refused as unmodeled.
 const permission = z.strictObject({
@@ -22,10 +23,6 @@ const createParams = fromSchema(z.strictObject({ GroupName: z.string().min(1), D
 const groupParams = fromSchema(z.strictObject({ GroupId: z.string() }));
 const ingressParams = fromSchema(z.strictObject({ GroupId: z.string(), IpPermissions: z.array(permission).min(1) }));
 
-export function getSecurityGroup(state: State, id: string): SecurityGroupProps | undefined {
-  const r = getResource(state, id);
-  return r?.type === "ec2:security-group" ? (r.props as SecurityGroupProps) : undefined;
-}
 const withGroup = (state: State, props: SecurityGroupProps): State =>
   withResource(state, { id: props.groupId, type: "ec2:security-group", props });
 const notFound = (state: State, id: string): Result => fail(state, "InvalidGroup.NotFound", `The security group '${id}' does not exist`);
@@ -76,6 +73,9 @@ const DeleteSecurityGroup = defineAction({
   resource: (p) => securityGroupArn(p.GroupId),
   run: (state, { GroupId }) => {
     if (!getSecurityGroup(state, GroupId)) return notFound(state, GroupId);
+    const user = listResources(state, "ec2:instance").map((r) => r.props as InstanceProps)
+      .find((i) => isLive(i) && i.securityGroupIds.includes(GroupId));
+    if (user) return fail(state, "DependencyViolation", `resource ${GroupId} has a dependent object: instance ${user.instanceId} uses it.`);
     return ok(withoutResource(state, GroupId), {}, [{ type: "ec2:SecurityGroupDeleted", resourceId: GroupId, clock: state.clock }]);
   },
 });

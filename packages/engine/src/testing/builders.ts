@@ -5,7 +5,7 @@ import type { PolicyDocument, PolicyStatement, Principal } from "../policy";
 import { bucketId, objectId } from "../services/s3/arn";
 import type { BucketProps, ObjectProps } from "../services/s3/types";
 import { nextId } from "../services/ec2/ids";
-import type { IngressRule, SecurityGroupProps } from "../services/ec2/types";
+import { publicIpFor, type IngressRule, type InstanceProps, type SecurityGroupProps } from "../services/ec2/types";
 import { withResource } from "../state";
 import type { State } from "../types";
 import { byteLength } from "../util/bytes";
@@ -59,6 +59,16 @@ export function addSecurityGroup(state: State, name: string, ingress: IngressRul
   const { id } = nextId(state, "sg");
   const props: SecurityGroupProps = { groupId: id, name, description: name, ingress };
   return withResource(state, { id, type: "ec2:security-group", props });
+}
+
+// An instance with the next free ID and its matching IP, running unless overridden.
+export function addInstance(state: State, overrides: Partial<InstanceProps> = {}): State {
+  const { id, n } = nextId(state, "i");
+  const props: InstanceProps = {
+    instanceId: id, imageId: "ami-lab", instanceType: "t3.micro", state: "running", stateSince: state.clock,
+    securityGroupIds: [], publicIp: publicIpFor(n), launchedAt: state.clock, ...overrides,
+  };
+  return withResource(state, { id: props.instanceId, type: "ec2:instance", props });
 }
 
 const statement = (Effect: "Allow" | "Deny") =>
