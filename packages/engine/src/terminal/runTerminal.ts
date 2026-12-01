@@ -1,6 +1,7 @@
 import { getInstance } from "../services/ec2/lookup";
 import type { EngineEvent, State } from "../types";
 import { runAws } from "./awsCommands";
+import { curl } from "./curl";
 
 export type TerminalResult = { state: State; output: string[]; events: EngineEvent[] };
 
@@ -10,6 +11,7 @@ export const HELP = [
   "  aws s3 cp s3://bucket/key -        print an object",
   "  aws s3 cp s3://bucket/key <file>   download an object",
   "  aws sts get-caller-identity        show which role this instance is using",
+  "  curl <ip>[:port]                   request a web page from an instance",
   "  help                               show this list",
 ];
 
@@ -25,5 +27,6 @@ export function runTerminal(state: State, instanceId: string, line: string): Ter
   const [name, ...args] = words;
   if (name === "help") return say(...HELP);
   if (name === "aws") return say(...runAws(state, instanceId, args));
+  if (name === "curl") return say(...curl(state, instance, args));
   return say(`${name}: command not found. Type help for the list.`);
 }
