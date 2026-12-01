@@ -12,6 +12,7 @@ export const HELP = [
   "  aws s3 cp s3://bucket/key <file>   download an object",
   "  aws sts get-caller-identity        show which role this instance is using",
   "  curl <ip>[:port]                   request a web page from an instance",
+  "  clear                              clear the screen",
   "  help                               show this list",
 ];
 

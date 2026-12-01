@@ -29,6 +29,15 @@ export function actorArn(state: State, actor: string): string | null {
   return role ? roleArn((role.props as RoleProps).name) : null;
 }
 
+// Why an instance has no role to act as: the one thing to fix next. Read by the terminal and the details drawer.
+export function noRoleReason(state: State, instanceId: string): string {
+  const profileName = getInstance(state, instanceId)?.instanceProfile;
+  if (profileName === undefined) return `${instanceId} has no instance profile. Launch it with one whose role trusts ec2.amazonaws.com.`;
+  const roleName = getInstanceProfile(state, profileName)?.roles[0];
+  if (roleName === undefined) return `Instance profile ${profileName} holds no role. Add one with AddRoleToInstanceProfile.`;
+  return `Role ${roleName}'s trust policy does not allow ec2.amazonaws.com to assume it, so this instance cannot use it.`;
+}
+
 // What `aws sts get-caller-identity` shows: an instance runs as an assumed-role session named after itself.
 export function sessionArn(state: State, actor: string): string | null {
   const role = effectiveRole(state, actor);

@@ -1,7 +1,5 @@
 import { execute } from "../execute";
-import { effectiveRole, sessionArn } from "../identity";
-import { getInstance } from "../services/ec2/lookup";
-import { getInstanceProfile } from "../services/iam/lookup";
+import { effectiveRole, noRoleReason, sessionArn } from "../identity";
 import type { RoleProps } from "../services/iam/types";
 import { ACCOUNT_ID, type State } from "../types";
 import { cliError, cliJson, parseS3Path, simDate } from "./format";
@@ -45,19 +43,10 @@ const cp: Command = (state, actor, args) => {
   });
 };
 
-// The lab's explanation for an instance without credentials: the one thing to fix next.
-function whyNoRole(state: State, instanceId: string): string {
-  const profileName = getInstance(state, instanceId)?.instanceProfile;
-  if (profileName === undefined) return `${instanceId} has no instance profile. Launch it with one whose role trusts ec2.amazonaws.com.`;
-  const roleName = getInstanceProfile(state, profileName)?.roles[0];
-  if (roleName === undefined) return `Instance profile ${profileName} holds no role. Add one with AddRoleToInstanceProfile.`;
-  return `Role ${roleName}'s trust policy does not allow ec2.amazonaws.com to assume it, so this instance cannot use it.`;
-}
-
 const getCallerIdentity: Command = (state, actor) => {
   const role = effectiveRole(state, actor);
   const arn = sessionArn(state, actor);
-  if (!role || !arn) return ["Unable to locate credentials.", `# ${whyNoRole(state, actor)}`];
+  if (!role || !arn) return ["Unable to locate credentials.", `# ${noRoleReason(state, actor)}`];
   // shortcut: a readable stand-in for AWS's random role ID; upgrade never (learners only compare the Arn)
   const userId = `AROA${(role.props as RoleProps).name.toUpperCase()}:${actor}`;
   return cliJson({ UserId: userId, Account: ACCOUNT_ID, Arn: arn });
