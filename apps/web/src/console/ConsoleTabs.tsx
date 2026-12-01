@@ -2,6 +2,7 @@ import { useState, type ComponentType } from "react";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TerminalPanel } from "@/terminal/TerminalPanel";
 import { LaunchInstanceForm } from "./ec2Forms";
 import { AddInboundRuleForm, CreateSecurityGroupForm } from "./networkForms";
 import { AttachExistingPolicyForm, CreateAndAttachPolicyForm, CreateInstanceProfileForm, CreateRoleForm, PutRolePolicyForm } from "./iamForms";
@@ -44,7 +45,9 @@ export function ConsoleTabs() {
           <Form key={formId} />
         </div>
       </TabsContent>
-      <TabsContent value="terminal" className="p-3 text-text-secondary">The terminal arrives in phase 3.</TabsContent>
+      <TabsContent value="terminal" className="min-h-0 flex-1 p-3">
+        <TerminalPanel />
+      </TabsContent>
     </Tabs>
   );
 }

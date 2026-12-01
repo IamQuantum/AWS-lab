@@ -41,10 +41,10 @@ it("an empty policy runs no command", async () => {
   expect(labStore.getState().lastResult).toBe(before);
   expect(screen.getByRole("status")).toBeEmptyDOMElement();
 });
-it("the Terminal tab says it arrives in phase 3", async () => {
+it("the Terminal tab opens the terminal, which asks for an instance first", async () => {
   render(<ConsoleTabs />);
   await userEvent.click(screen.getByRole("tab", { name: "Terminal" }));
-  expect(screen.getByText("The terminal arrives in phase 3.")).toBeInTheDocument();
+  expect(screen.getByText("Launch an instance from the Console tab. Its terminal opens here once it is running.")).toBeInTheDocument();
 });
 it("the Action list offers every S3 and IAM form", () => {
   render(<ConsoleTabs />);
