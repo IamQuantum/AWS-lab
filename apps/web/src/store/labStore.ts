@@ -1,4 +1,4 @@
-import { USER_ACTOR, connections, createState, execute, type Command, type Connection, type Result, type State } from "@aws-lab/engine";
+import { USER_ACTOR, connections, createState, execute, runTerminal, tick, type Command, type Connection, type Result, type State } from "@aws-lab/engine";
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
 
@@ -7,6 +7,8 @@ export type LabStore = {
   connections: Connection[];
   lastResult: Result | null;
   run(command: Omit<Command, "actor">): Result;
+  tick(seconds: number): void;
+  runTerminal(instanceId: string, line: string): string[];
 };
 
 // The only way the UI changes anything: build a command, run it through the engine (rule 4).
@@ -21,6 +23,16 @@ export function createLabStore(initial: State = createState()) {
       const changed = result.state !== get().state;
       set({ state: result.state, lastResult: result, ...(changed && { connections: connections(result.state) }) });
       return result;
+    },
+    tick(seconds) {
+      const { state, events } = tick(get().state, seconds);
+      // Most ticks only move the clock; the lines change only when an instance changed state.
+      set({ state, ...(events.length > 0 && { connections: connections(state) }) });
+    },
+    runTerminal(instanceId, line) {
+      const r = runTerminal(get().state, instanceId, line);
+      if (r.state !== get().state) set({ state: r.state, connections: connections(r.state) });
+      return r.output;
     },
   }));
 }
