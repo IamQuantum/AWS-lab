@@ -75,3 +75,9 @@ it("typing survives the clock ticking: the input keeps its value and focus", asy
   expect(input).toHaveValue("aws s3 ls");
   expect(document.activeElement).toBe(input);
 });
+// Audit fix 1: keyboard users can reach and scroll the output.
+it("the output can take keyboard focus, so it can be scrolled without a mouse", () => {
+  launch();
+  render(<TerminalPanel />);
+  expect(log()).toHaveAttribute("tabindex", "0");
+});
