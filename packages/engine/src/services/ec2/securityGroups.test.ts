@@ -58,6 +58,8 @@ it.each([
   ["FromPort above ToPort", { ...http, FromPort: 90, ToPort: 80 }, "InvalidParameterValue"],
   ["tcp without ports", { IpProtocol: "tcp", IpRanges: [{ CidrIp: "0.0.0.0/0" }] }, "InvalidParameterValue"],
   ["IPv6 ranges", { ...http, Ipv6Ranges: [{ CidrIpv6: "::/0" }] }, "NotSupportedInLab"],
+  ["a udp rule pasted from the docs", { ...http, IpProtocol: "udp" }, "NotSupportedInLab"],
+  ["an icmp rule", { IpProtocol: "icmp", FromPort: -1, ToPort: -1, IpRanges: [{ CidrIp: "0.0.0.0/0" }] }, "NotSupportedInLab"],
 ])("%s is %s", (_n, perm, expected) => {
   expect(code(authorize(withGroup(), perm))).toBe(expected);
 });

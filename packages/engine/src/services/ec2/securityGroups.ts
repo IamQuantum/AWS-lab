@@ -12,7 +12,7 @@ import type { IngressRule, InstanceProps, SecurityGroupProps } from "./types";
 
 // AWS's own IpPermissions shape, so examples pasted from the docs work. IPv4 only: Ipv6Ranges is refused as unmodeled.
 const permission = z.strictObject({
-  IpProtocol: z.enum(["tcp", "-1"]),
+  IpProtocol: z.string(), // checked in toRules, so udp or icmp is refused as unmodeled, not as a typo
   FromPort: z.number().int().optional(),
   ToPort: z.number().int().optional(),
   IpRanges: z.array(z.strictObject({ CidrIp: z.string() })),
@@ -34,6 +34,9 @@ const describe = (r: IngressRule) => `${r.protocol === "-1" ? "all traffic" : `t
 function toRules(perms: Permission[]): { rules: IngressRule[] } | { error: EngineError } {
   const rules: IngressRule[] = [];
   for (const p of perms) {
+    if (p.IpProtocol !== "tcp" && p.IpProtocol !== "-1") {
+      return { error: { code: "NotSupportedInLab", message: `IpProtocol "${p.IpProtocol}": this lab models tcp and all-traffic (-1) rules only.` } };
+    }
     let fromPort = 0, toPort = 65535;
     if (p.IpProtocol === "tcp") {
       if (p.FromPort === undefined || p.ToPort === undefined) return invalid("tcp rules need FromPort and ToPort.");
