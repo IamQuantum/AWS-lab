@@ -1,6 +1,6 @@
 // The phase 2 demo from the spec, through the forms only. Every unit already exists, so this passes on
 // first run; a failure is a real bug in an earlier task — debug it, never edit the test to match.
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it } from "vitest";
 import App from "./App";
@@ -80,4 +80,58 @@ it("after deleting the opened resource, focus moves to the diagram", async () =>
   await user.click(await screen.findByRole("button", { name: "Delete role" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   expect(document.activeElement).toBe(screen.getByRole("region", { name: "Resource diagram" }));
+});
+
+// Phase 3 demo through the forms only; passes on first run, a failure is a real bug in an earlier task.
+it("launch an instance with a role, wait for it, and use its terminal", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  const action = (label: string) => user.selectOptions(screen.getByLabelText("Action"), label);
+  const press = (name: string) => user.click(screen.getByRole("button", { name }));
+
+  await typeInto(user, screen.getByLabelText("Bucket name"), "reports");
+  await press("Create bucket");
+  await action("S3 · Upload object");
+  await user.selectOptions(screen.getByLabelText("Bucket"), "reports");
+  await typeInto(user, screen.getByLabelText("Key"), "q1.txt");
+  await typeInto(user, screen.getByLabelText("Body (text)"), "hello");
+  await press("Upload object");
+
+  await action("IAM · Create role");
+  await typeInto(user, screen.getByLabelText("Role name"), "app");
+  await press("Create role");
+  await action("IAM · Create and attach policy");
+  await typeInto(user, screen.getByLabelText("Policy name"), "ReadReports");
+  await user.selectOptions(screen.getByLabelText("Role"), "app");
+  await typeInto(user, screen.getByLabelText("Policy JSON"), READ, true);
+  await press("Create and attach");
+  await action("IAM · Create instance profile");
+  await typeInto(user, screen.getByLabelText("Profile name"), "web");
+  await user.selectOptions(screen.getByLabelText("Role"), "app");
+  await press("Create profile");
+
+  await action("EC2 · Create security group");
+  await typeInto(user, screen.getByLabelText("Group name"), "web");
+  await typeInto(user, screen.getByLabelText("Description"), "web servers");
+  await press("Create security group");
+  await action("EC2 · Add inbound rule");
+  await user.selectOptions(screen.getByLabelText("Security group"), "sg-00000001 (web)");
+  await typeInto(user, screen.getByLabelText("Port or range"), "80");
+  await press("Add inbound rule");
+  await action("EC2 · Launch instance");
+  await user.selectOptions(screen.getByLabelText("Instance profile"), "web");
+  await user.selectOptions(screen.getByLabelText("Security group"), "sg-00000001 (web)");
+  await press("Launch instance");
+  expect(screen.getByRole("status")).toHaveTextContent("Instance i-00000001 launched.");
+
+  act(() => labStore.getState().tick(3));
+  expect(screen.getByRole("button", { name: "EC2 instance i-00000001, running" })).toBeInTheDocument();
+  expect(screen.getByText("EC2 instance i-00000001 can read bucket reports")).toBeInTheDocument();
+  expect(screen.getByText("The internet can open the web page (port 80) on EC2 instance i-00000001")).toBeInTheDocument();
+
+  // Same jsdom quirk as typeInto: a simulated press never reaches the tab, so it is opened the keyboard way.
+  screen.getByRole("tab", { name: "Terminal" }).focus();
+  await user.keyboard("{Enter}");
+  await typeInto(user, screen.getByLabelText("Command for i-00000001"), "aws s3 cp s3://reports/q1.txt -{Enter}");
+  expect(screen.getByRole("log", { name: "Terminal output" })).toHaveTextContent("hello");
 });
