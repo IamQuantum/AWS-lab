@@ -5,24 +5,24 @@ import { LabLayout } from "./LabLayout";
 
 afterEach(() => vi.restoreAllMocks());
 
-const renderLayout = () => render(<LabLayout diagram={<div>DIAGRAM</div>} tabs={<div>TABS</div>} />);
+const renderLayout = () => render(<LabLayout steps={<div>STEPS</div>} diagram={<div>DIAGRAM</div>} tabs={<div>TABS</div>} />);
 
-it("renders the top bar, both placeholders, both slots and three drag handles", () => {
+it("renders the top bar, the tutor placeholder, all three slots and three drag handles", () => {
   renderLayout();
   expect(screen.getByText("aws-lab")).toBeInTheDocument();
-  expect(screen.getByText("Labs arrive in phase 4")).toBeInTheDocument();
+  expect(screen.getByText("STEPS")).toBeInTheDocument();
   expect(screen.getByText("Tutor arrives in phase 5")).toBeInTheDocument();
   expect(screen.getByText("DIAGRAM")).toBeInTheDocument();
   expect(screen.getByText("TABS")).toBeInTheDocument();
   expect(screen.getAllByRole("separator")).toHaveLength(3);
 });
-it("Reset, Hint and Sign in are focusable, named and announced as unavailable (audit A2)", async () => {
+it("Sign in is focusable, named and announced as unavailable (audit A2); Reset comes first and works", async () => {
   renderLayout();
-  for (const name of ["Reset", "Hint", "Sign in"]) {
-    const button = screen.getByRole("button", { name });
-    expect(button).toHaveAttribute("aria-disabled", "true");
-    expect(button).not.toBeDisabled(); // a disabled button can be neither focused nor explained
-  }
+  const signIn = screen.getByRole("button", { name: "Sign in" });
+  expect(signIn).toHaveAttribute("aria-disabled", "true");
+  expect(signIn).not.toBeDisabled(); // a disabled button can be neither focused nor explained
+  expect(screen.getByRole("button", { name: "Reset" })).not.toHaveAttribute("aria-disabled");
+  expect(screen.queryByRole("button", { name: "Hint" })).toBeNull(); // hints are in the steps pane
   await userEvent.tab();
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Reset" }));
 });

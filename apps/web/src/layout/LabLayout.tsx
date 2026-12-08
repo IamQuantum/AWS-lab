@@ -51,23 +51,23 @@ function SidePane(props: { id: string; name: string; side: "left" | "right"; def
               <CloseIcon aria-hidden />
             </Button>
           </header>
-          <div className="p-3 text-text-secondary">{props.children}</div>
+          <div className="min-h-0 flex-1 overflow-auto p-3 text-text-secondary">{props.children}</div>
         </section>
       )}
     </ResizablePanel>
   );
 }
 
-export function LabLayout({ diagram, tabs, title }: { diagram: ReactNode; tabs: ReactNode; title?: string }) {
+export function LabLayout({ steps, diagram, tabs }: { steps: ReactNode; diagram: ReactNode; tabs: ReactNode }) {
   const panes = useDefaultLayout({ id: "lab-panes", storage: safeStorage });
   const middle = useDefaultLayout({ id: "lab-middle", storage: safeStorage });
   return (
     <TooltipProvider>
       <div className="flex h-screen flex-col bg-bg text-text">
         <NarrowNotice />
-        <TopBar title={title} />
+        <TopBar />
         <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1" {...panes}>
-          <SidePane id="steps" name="steps" side="left" defaultSize="20" minSize={200}>Labs arrive in phase 4</SidePane>
+          <SidePane id="steps" name="steps" side="left" defaultSize="20" minSize={200}>{steps}</SidePane>
           <ResizableHandle />
           <ResizablePanel id="middle" defaultSize="56" minSize={480}>
             <main className="h-full">
