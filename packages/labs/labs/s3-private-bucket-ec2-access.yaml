@@ -19,13 +19,14 @@ steps:
     hints:
       - "A new role can do nothing at all. Which S3 action reads an object, and which ARN covers the objects inside a bucket?"
       - "The action is s3:GetObject. The resource is arn:aws:s3:::reports/* because the /* means the objects, not the bucket itself."
-      - "In the Console tab, choose IAM · Inline policy, pick your role, and use Insert example."
+      - "In the Console tab, choose IAM · Inline policy, pick your role, and use Insert example. Check that the example names the reports bucket."
   - id: create-profile
     instruction: "Put the role in an instance profile, so an instance can use it."
     check: { fn: profileCanRead, args: ["ec2.amazonaws.com", "reports", "q1.txt"] }
     hints:
       - "EC2 does not take a role directly. It takes a small container that holds one role."
       - "In the Console tab, choose IAM · Create instance profile, give it a name, and pick your role."
+      - "Still not ticked? This step also needs the role to be able to read the bucket, so check step 2 first."
   - id: launch
     instruction: "Launch an instance with that profile and wait for it to run."
     check: { fn: instanceCanRead, args: ["reports", "q1.txt"] }
@@ -36,6 +37,7 @@ steps:
     instruction: "Check your work: the instance should only be able to read, and the bucket should still be private."
     check: { fn: instanceCanOnlyRead, args: ["reports", "q1.txt"] }
     hints:
-      - "Look at the lines in the diagram. Can the instance do more than read? Can the internet reach the bucket?"
-      - "If the instance can write, replace s3:* with s3:GetObject in the role's policy. If the internet can read, turn Public Access Block back on."
+      - "Look at the diagram's lines and at your role's policies. Can the instance do more than read? Can the internet reach the bucket?"
+      - "If the role can do too much: click it in the diagram, delete or detach every policy that allows more than reading, then add one with only s3:GetObject."
+      - "If the internet can reach the bucket: choose S3 · Public Access Block in the Console tab and turn both boxes on."
 goal: { fn: instanceCanOnlyRead, args: ["reports", "q1.txt"] }
