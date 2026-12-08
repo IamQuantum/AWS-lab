@@ -92,3 +92,24 @@ it("a wrong check name or argument count is a problem, and runs as false rather 
   }
   expect(checkProblem({ fn: "instanceCanRead", args: ["reports", "q1.txt"] })).toBeNull();
 });
+// Review fix A: "only read" covers the bucket itself and its other objects, not just the one file.
+const BUCKET = "arn:aws:s3:::reports";
+it.each<[string, Scene]>([
+  ["the role has s3:* on the bucket itself", { grant: [READ, policy(allow("s3:*", BUCKET))] }],
+  ["the role can change the bucket policy", { grant: [READ, policy(allow("s3:PutBucketPolicy", BUCKET))] }],
+  ["the role can turn Public Access Block off", { grant: [READ, policy(allow("s3:PutBucketPublicAccessBlock", BUCKET))] }],
+  ["the role can delete the bucket", { grant: [READ, policy(allow("s3:DeleteBucket", BUCKET))] }],
+  ["the role can write every object but this one",
+    { grant: [READ, policy(allow("s3:PutObject", OBJECTS), deny("s3:PutObject", `${BUCKET}/q1.txt`))] }],
+  ["the internet can list the bucket", { bucket: { ...PUBLIC, policy: policy(allow("s3:ListBucket", BUCKET, "*")) } }],
+  ["the internet can write objects", { bucket: { ...PUBLIC, policy: policy(allow("s3:PutObject", OBJECTS, "*")) } }],
+])("instanceCanOnlyRead is false when %s", (_n, s) => {
+  expect(instanceCanOnlyRead(scene(s))).toBe(false);
+});
+it.each<[string, Scene]>([
+  ["listing the bucket too", { grant: [READ, policy(allow("s3:ListBucket", BUCKET))] }],
+  ["reading exactly the one object", { grant: [policy(allow("s3:GetObject", `${BUCKET}/q1.txt`))] }],
+  ["a bucket policy naming the role", { grant: [], bucket: { policy: policy(allow("s3:GetObject", OBJECTS, { AWS: roleArn("app") })) } }],
+])("instanceCanOnlyRead is still true with %s", (_n, s) => {
+  expect(instanceCanOnlyRead(scene(s))).toBe(true);
+});

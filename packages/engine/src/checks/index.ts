@@ -4,7 +4,7 @@ import { trustAllowsService } from "../policy";
 import type { InstanceProps } from "../services/ec2/types";
 import { roleId } from "../services/iam/arn";
 import type { InstanceProfileProps, RoleProps } from "../services/iam/types";
-import { objectArn, objectId } from "../services/s3/arn";
+import { bucketArn, objectArn, objectId } from "../services/s3/arn";
 import { getResource, listResources } from "../state";
 import type { State } from "../types";
 
@@ -25,6 +25,12 @@ const readerInstances = (state: State, bucket: string, key: string): string[] =>
   listResources(state, "ec2:instance").map((r) => r.props as InstanceProps)
     .filter((i) => i.state === "running" && canRead(state, i.instanceId, bucket, key)).map((i) => i.instanceId);
 
+// More than reading: changing this object or objects in general, or the bucket itself (which could make it public).
+// shortcut: grants limited to another folder, or to other services, are not noticed; upgrade if a lab teaches them
+const canChange = (state: State, actor: string, bucket: string, key: string): boolean =>
+  ["s3:PutObject", "s3:DeleteObject"].some((action) => [key, "*"].some((k) => allowed(state, actor, action, bucket, k))) ||
+  ["s3:PutBucketPolicy", "s3:PutBucketPublicAccessBlock", "s3:DeleteBucket"].some((action) => authorize(state, actor, action, bucketArn(bucket)).allowed);
+
 // Checks look at outcomes, so learners can name their resources anything.
 const CHECKS: Record<string, { args: number; run: (state: State, args: string[]) => boolean }> = {
   roleTrustsService: { args: 1, run: (s, [service]) => rolesTrusting(s, service).length > 0 },
@@ -37,12 +43,14 @@ const CHECKS: Record<string, { args: number; run: (state: State, args: string[])
     },
   },
   instanceCanRead: { args: 2, run: (s, [bucket, key]) => readerInstances(s, bucket, key).length > 0 },
-  // Least privilege: one instance reads and cannot change the object, and the internet cannot read it.
+  // Least privilege: one instance reads and changes nothing, and the internet can neither read nor list.
+  // Public write access needs no check of its own: "everyone" includes the instance.
   instanceCanOnlyRead: {
     args: 2,
     run: (s, [bucket, key]) =>
       !canRead(s, ANONYMOUS_ACTOR, bucket, key) &&
-      readerInstances(s, bucket, key).some((id) => !["s3:PutObject", "s3:DeleteObject"].some((action) => allowed(s, id, action, bucket, key))),
+      !authorize(s, ANONYMOUS_ACTOR, "s3:ListBucket", bucketArn(bucket)).allowed &&
+      readerInstances(s, bucket, key).some((id) => !canChange(s, id, bucket, key)),
   },
 };
 
