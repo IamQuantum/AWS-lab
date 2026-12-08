@@ -79,9 +79,11 @@
 @layer base {
   * {
     @apply border-border outline-ring;
+    scrollbar-width: thin;
   }
   html {
     @apply font-sans;
+    scrollbar-color: var(--color-text-label) transparent;
   }
   body {
     @apply bg-background text-foreground;

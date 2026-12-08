@@ -7,7 +7,7 @@ import { connectionText } from "./connectionText";
 import { ResourceNode } from "./ResourceNode";
 import { SelectResource } from "./selectContext";
 import { toFlow } from "./toFlow";
-import { AutoFit } from "./useRefit";
+import { AutoFit, FIT } from "./useRefit";
 
 const nodeTypes = { resource: ResourceNode };
 const edgeTypes = { access: AccessEdge };
@@ -35,7 +35,7 @@ export function Diagram({ onSelect }: { onSelect: (resourceId: string) => void }
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
           fitView
-          fitViewOptions={{ padding: 0.3, maxZoom: 1 }}
+          fitViewOptions={FIT}
           nodesDraggable={false}
           nodesConnectable={false}
           nodesFocusable={false} // the button inside each node is the one tab stop

@@ -22,7 +22,7 @@ it("one role, one bucket and a read grant give two nodes and one labeled edge", 
     ["iam", "PutRolePolicy", { RoleName: "app", PolicyName: "r", PolicyDocument: JSON.stringify({ Statement: { Effect: "Allow", Action: "s3:GetObject", Resource: "arn:aws:s3:::reports/*" } }) }]);
   const { nodes, edges } = flow(s);
   expect(nodes.map((n) => [n.id, n.position.x, n.data.kind, n.ariaLabel])).toEqual([
-    ["role:app", 0, "role", "IAM role app"], ["bucket:reports", 360, "bucket", "S3 bucket reports"]]);
+    ["role:app", 0, "role", "IAM role app"], ["bucket:reports", 280, "bucket", "S3 bucket reports"]]);
   expect(edges).toEqual([expect.objectContaining({ source: "role:app", target: "bucket:reports", data: { access: ["read"] } })]);
 });
 it("many resources never overlap, and adding a bucket does not move any role", () => {
@@ -50,9 +50,9 @@ const running = (s: State) => tick(s, 3).state;
 it("a running instance sits in the middle column with its state and IP, and buckets move right", () => {
   const s = running(apply(createState(), ["s3", "CreateBucket", { Bucket: "reports" }], [...LAUNCH]));
   const node = flow(s).nodes.find((n) => n.id === "i-00000001");
-  expect(node).toMatchObject({ position: { x: 360, y: 44 }, ariaLabel: "EC2 instance i-00000001, running",
+  expect(node).toMatchObject({ position: { x: 280, y: 44 }, ariaLabel: "EC2 instance i-00000001, running",
     data: { kind: "instance", label: "i-00000001", detail: "running · 203.0.113.1" } });
-  expect(pos(s, "bucket:reports")).toEqual({ x: 720, y: 0 });
+  expect(pos(s, "bucket:reports")).toEqual({ x: 560, y: 0 });
 });
 it("an instance's Name is its label, and a terminated instance is not drawn", () => {
   const named = apply(createState(), ["ec2", "RunInstances", { MinCount: 1, MaxCount: 1, Name: "web-1" }]);
@@ -72,7 +72,7 @@ it("twenty instances get twenty rows in the middle column", () => {
   let s = createState();
   for (let i = 0; i < 20; i++) s = apply(s, [...LAUNCH]);
   const xs = flow(s).nodes.map((n) => [n.position.x, n.position.y]);
-  expect(xs).toEqual(Array.from({ length: 20 }, (_, i) => [360, i * 88 + 44]));
+  expect(xs).toEqual(Array.from({ length: 20 }, (_, i) => [280, i * 88 + 44]));
 });
 // Review fix 2: the instance column sits half a row lower, so a role's straight line to a bucket in the same row
 // passes between instance cards, not through one.

@@ -68,7 +68,7 @@ export function TerminalPanel() {
         ))}
       </div>
       <form onSubmit={run} className="flex items-center gap-2 font-mono text-sm">
-        <span aria-hidden className="text-text-secondary">{id}$</span>
+        <span aria-hidden className="shrink-0 whitespace-nowrap text-text-secondary">{id}$</span>
         <label htmlFor="terminal-input" className="sr-only">{`Command for ${id}`}</label>
         <Input id="terminal-input" value={line} onChange={(e) => setLine(e.target.value)} onKeyDown={onKey}
           autoComplete="off" spellCheck={false} placeholder="help" className="font-mono" />

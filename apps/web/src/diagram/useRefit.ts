@@ -9,9 +9,12 @@ export function useRefitOnCountChange(count: number, fit: () => void): void {
   }, [count]); // eslint-disable-line react-hooks/exhaustive-deps -- only the count triggers
 }
 
+// A small margin, so three columns stay readable in the pane.
+export const FIT = { padding: 0.1, maxZoom: 1 };
+
 // Rendered inside <ReactFlow>, where useReactFlow is available.
 export function AutoFit({ count }: { count: number }) {
   const { fitView } = useReactFlow();
-  useRefitOnCountChange(count, () => requestAnimationFrame(() => void fitView({ padding: 0.3, maxZoom: 1 })));
+  useRefitOnCountChange(count, () => requestAnimationFrame(() => void fitView(FIT)));
   return null;
 }

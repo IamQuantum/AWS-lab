@@ -9,7 +9,7 @@ export type AccessEdgeData = { access: Access[] };
 export type ResourceFlowNode = Node<ResourceNodeData, "resource">;
 export type AccessFlowEdge = Edge<AccessEdgeData, "access">;
 
-const GAP = 360;
+const GAP = 280;
 const ROW = 88;
 // Shown at this size before React Flow measures the node (and in tests, where nothing is measured).
 const INITIAL = { initialWidth: 176, initialHeight: 52 } as const;
