@@ -10,6 +10,8 @@ const TITLE = "Let an EC2 instance read a private bucket";
 beforeEach(() => resetLab());
 const store = () => labStore.getState();
 const topBar = () => screen.getByRole("heading", { level: 1 }).closest("header");
+const createRole = () => act(() => void store().run({ service: "iam", action: "CreateRole", params: { RoleName: "any",
+  AssumeRolePolicyDocument: { Statement: { Effect: "Allow", Principal: { Service: "ec2.amazonaws.com" }, Action: "sts:AssumeRole" } } } }));
 // Under jsdom the pane library swallows simulated pointer presses in the full app, so buttons are pressed by keyboard.
 async function press(el: HTMLElement) {
   act(() => el.focus());
@@ -25,11 +27,21 @@ it("the top bar names the lab and its current step, then says it is complete", (
   render(<App />);
   act(() => store().openLab(FLAGSHIP));
   expect(topBar()).toHaveTextContent(`${TITLE} / Step 1 of 5`);
-  act(() => void store().run({ service: "iam", action: "CreateRole", params: { RoleName: "any",
-    AssumeRolePolicyDocument: { Statement: { Effect: "Allow", Principal: { Service: "ec2.amazonaws.com" }, Action: "sts:AssumeRole" } } } }));
+  createRole();
   expect(topBar()).toHaveTextContent(`${TITLE} / Step 2 of 5`);
-  act(() => labStore.setState({ completed: true }));
+  act(() => labStore.setState({ completed: true, progress: { steps: [true, true, true, true, true], goal: true } }));
   expect(topBar()).toHaveTextContent(`${TITLE} / Complete`);
+  act(() => store().resetActive()); // still completed on the list, but not complete right now
+  expect(topBar()).toHaveTextContent(`${TITLE} / Step 1 of 5`);
+});
+it("progress is announced even when the steps are out of sight", async () => {
+  render(<App />);
+  expect(screen.queryByText(/steps done/)).toBeNull(); // the sandbox has no steps
+  act(() => store().openLab(FLAGSHIP));
+  await press(screen.getByRole("button", { name: "Collapse steps pane" }));
+  expect(screen.getByText("0 of 5 steps done.")).toHaveAttribute("aria-live", "polite");
+  createRole();
+  expect(screen.getByText("1 of 5 steps done.")).toBeInTheDocument();
 });
 it("an open drawer closes when the lab changes, even if the new lab has a resource with the same id", async () => {
   store().run({ service: "s3", action: "CreateBucket", params: { Bucket: "reports" } });

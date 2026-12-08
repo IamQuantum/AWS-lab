@@ -19,23 +19,26 @@ function ComingLater({ label, phase }: { label: string; phase: number }) {
   );
 }
 
-function useTitle(): string {
+// The lab's name and where the learner is in it, and the same progress in words for screen readers.
+function useTitle(): { title: string; progress: string } {
   const lab = findLab(useLab((s) => s.activeId));
-  const steps = useLab((s) => s.progress.steps);
-  const completed = useLab((s) => s.completed);
-  if (!lab) return "Free sandbox";
-  if (completed) return `${lab.title} / Complete`;
+  const { steps, goal } = useLab((s) => s.progress);
+  if (!lab) return { title: "Free sandbox", progress: "" };
+  const progress = `${steps.filter(Boolean).length} of ${steps.length} steps done.${goal ? " Lab complete." : ""}`;
+  if (goal) return { title: `${lab.title} / Complete`, progress };
   const current = steps.indexOf(false);
-  return current < 0 ? lab.title : `${lab.title} / Step ${current + 1} of ${steps.length}`;
+  return { title: current < 0 ? lab.title : `${lab.title} / Step ${current + 1} of ${steps.length}`, progress };
 }
 
 export function TopBar() {
-  const title = useTitle();
+  const { title, progress } = useTitle();
   return (
     <header className="flex h-10 shrink-0 items-center justify-between border-b border-divider bg-panel px-3">
       <div className="flex min-w-0 items-center gap-3">
         <h1 className="text-sm font-semibold">aws-lab</h1>
         <span className="truncate text-text-secondary">{title}</span>
+        {/* Here, not in the steps pane, which may be collapsed or showing the list. */}
+        <p aria-live="polite" className="sr-only">{progress}</p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <ResetButton />

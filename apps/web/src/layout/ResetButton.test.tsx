@@ -27,7 +27,7 @@ it("confirming puts a lab back to its start and returns focus", async () => {
   labStore.getState().openLab("s3-private-bucket-ec2-access");
   mine();
   await open();
-  expect(screen.getByRole("alertdialog", { name: "Reset this lab?" })).toBeInTheDocument();
+  expect(screen.getByRole("alertdialog", { name: "Reset “Let an EC2 instance read a private bucket”?" })).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Reset" }));
   await closed();
   expect(resources()).toEqual(["bucket:reports", "object:reports/q1.txt"]);

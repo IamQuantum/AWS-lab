@@ -6,12 +6,13 @@ import { SANDBOX } from "@/store/records";
 
 function Entry({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   const openLab = useLab((s) => s.openLab);
+  const active = useLab((s) => s.activeId === id);
   return (
     <li>
-      <button type="button" onClick={() => openLab(id)}
+      <button type="button" aria-current={active ? "true" : undefined} onClick={() => openLab(id)}
         className="flex w-full cursor-pointer flex-col gap-1 rounded-[var(--radius)] border border-control bg-surface p-3 text-left transition-colors duration-150 hover:border-text-label focus-visible:outline-2 focus-visible:outline-action-indicator">
         <span className="font-medium text-text">{title}</span>
-        <span className="flex items-center gap-2 text-xs">{children}</span>
+        <span className="flex flex-wrap items-center gap-x-2 text-xs">{children}{active && <span>Open now</span>}</span>
       </button>
     </li>
   );
@@ -19,10 +20,10 @@ function Entry({ id, title, children }: { id: string; title: string; children: R
 
 function Status({ id }: { id: string }) {
   const active = useLab((s) => s.activeId === id);
-  const started = useLab((s) => id in s.records) || active;
+  const paused = useLab((s) => id in s.records);
   const completed = useLab((s) => (active ? s.completed : (s.records[id]?.completed ?? false)));
   if (completed) return <span className="flex items-center gap-1 text-allowed"><CircleCheck aria-hidden className="size-4" /> Completed</span>;
-  return started ? <span>In progress</span> : null;
+  return paused ? <span>In progress</span> : null;
 }
 
 export function LabList() {

@@ -41,14 +41,14 @@ function Hints({ step }: { step: Step }) {
 
 function LabView({ lab }: { lab: Lab }) {
   const done = useLab((s) => s.progress.steps);
-  const completed = useLab((s) => s.completed);
+  const complete = useLab((s) => s.progress.goal); // right now; the list remembers that it ever was
   const current = done.indexOf(false); // the first step still to do
   return (
     <>
       <h2 className="text-sm font-semibold text-text">{lab.title}</h2>
       <p>{lab.brief}</p>
-      {completed && (
-        <p className="flex items-start gap-2 text-allowed">
+      {complete && (
+        <p className="flex items-start gap-2 rounded-[var(--radius)] border border-allowed/40 bg-surface p-2 text-allowed">
           <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
           <span>Lab complete. You can keep exploring or go back to the list.</span>
         </p>
@@ -62,16 +62,13 @@ function LabView({ lab }: { lab: Lab }) {
                 : <Circle aria-hidden className="mt-0.5 size-4 shrink-0" />}
               <div>
                 <span className="sr-only">{done[i] ? "Done: " : "To do: "}</span>
-                {step.instruction}
+                {`${i + 1}. ${step.instruction}`}
                 {i === current && <Hints step={step} />}
               </div>
             </div>
           </li>
         ))}
       </ol>
-      <p aria-live="polite" className="sr-only">
-        {`${done.filter(Boolean).length} of ${done.length} steps done.${completed ? " Lab complete." : ""}`}
-      </p>
     </>
   );
 }

@@ -37,20 +37,18 @@ it("choosing a lab shows its brief and five steps, with the first one current an
   expect(screen.getByRole("heading", { name: LAB.title })).toBeInTheDocument();
   expect(screen.getByText(LAB.brief)).toBeInTheDocument();
   expect(steps()).toHaveLength(5);
-  expect(steps()[0]).toHaveTextContent("To do: Create an IAM role that EC2 can assume.");
+  expect(steps()[0]).toHaveTextContent("To do: 1. Create an IAM role that EC2 can assume.");
   expect(current()).toEqual(["create-role"]);
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "All labs" }));
 });
 it("a step ticks and the next becomes current, then unticks when the work is undone", () => {
   labStore.getState().openLab(FLAGSHIP);
   render(<StepsPane />);
-  expect(screen.getByText("0 of 5 steps done.")).toHaveAttribute("aria-live", "polite");
   createRole();
-  expect(steps()[0]).toHaveTextContent("Done: Create an IAM role");
+  expect(steps()[0]).toHaveTextContent("Done: 1. Create an IAM role");
   expect(current()).toEqual(["grant-read"]);
-  expect(screen.getByText("1 of 5 steps done.")).toBeInTheDocument();
   run("DeleteRole", { RoleName: "any" });
-  expect(steps()[0]).toHaveTextContent("To do: Create an IAM role");
+  expect(steps()[0]).toHaveTextContent("To do: 1. Create an IAM role");
   expect(current()).toEqual(["create-role"]);
 });
 it("hints appear one at a time, in a live region, until they run out", async () => {
@@ -75,28 +73,43 @@ it("only the current step shows its hints", () => {
   createRole();
   expect(screen.queryByText(LAB.steps[0].hints[0])).toBeNull();
 });
-it("solving it says so, and it stays said after something breaks", () => {
+it("solving it says so, outside the list of steps, until something breaks or it is reset", () => {
   labStore.getState().openLab(FLAGSHIP);
   render(<StepsPane />);
   solve();
-  expect(screen.getByText("Lab complete. You can keep exploring or go back to the list.")).toBeInTheDocument();
-  expect(screen.getByText("5 of 5 steps done. Lab complete.")).toBeInTheDocument();
+  const done = "Lab complete. You can keep exploring or go back to the list.";
+  expect(screen.getByText(done)).toBeInTheDocument();
+  expect(screen.getByRole("list", { name: "Steps" })).not.toHaveTextContent(done);
   expect(current()).toEqual([]);
   act(() => void labStore.getState().run({ service: "ec2", action: "StopInstances", params: { InstanceIds: ["i-00000001"] } }));
   expect(current()).toEqual(["launch"]);
-  expect(screen.getByText("Lab complete. You can keep exploring or go back to the list.")).toBeInTheDocument();
+  expect(screen.queryByText(done)).toBeNull();
+  act(() => labStore.getState().resetActive());
+  expect(screen.queryByText(done)).toBeNull();
+  solve();
+  expect(screen.getByText(done)).toBeInTheDocument();
 });
-it("back on the list, focus is on its heading and the lab says In progress, then Completed", async () => {
+it("back on the list, focus is on its heading, and each entry says whether it is open, in progress or completed", async () => {
   labStore.getState().openLab(FLAGSHIP);
   render(<StepsPane />);
   await userEvent.click(screen.getByRole("button", { name: "All labs" }));
   expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Choose a lab" }));
+  const sandbox = () => screen.getByRole("button", { name: /Free sandbox/ });
+  expect(labButton()).toHaveTextContent("Open now");
+  expect(labButton()).toHaveAttribute("aria-current", "true");
+  expect(sandbox()).not.toHaveTextContent("Open now");
+  await userEvent.click(sandbox());
+  await userEvent.click(screen.getByRole("button", { name: "All labs" }));
   expect(labButton()).toHaveTextContent("In progress");
+  expect(labButton()).not.toHaveAttribute("aria-current");
+  expect(sandbox()).toHaveTextContent("Open now");
+  await userEvent.click(labButton());
   solve();
-  expect(labButton()).toHaveTextContent("Completed");
-  expect(labButton()).not.toHaveTextContent("In progress");
-  await userEvent.click(screen.getByRole("button", { name: /Free sandbox/ }));
+  await userEvent.click(screen.getByRole("button", { name: "All labs" }));
+  expect(labButton()).toHaveTextContent(/Completed.*Open now/);
+  await userEvent.click(sandbox());
   expect(screen.getByText("Build anything you like. Nothing here costs money.")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "All labs" }));
   expect(labButton()).toHaveTextContent("Completed");
+  expect(labButton()).not.toHaveTextContent(/In progress|Open now/);
 });
