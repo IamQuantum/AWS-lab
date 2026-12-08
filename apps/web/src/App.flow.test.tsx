@@ -135,3 +135,39 @@ it("launch an instance with a role, wait for it, and use its terminal", async ()
   await typeInto(user, screen.getByLabelText("Command for i-00000001"), "aws s3 cp s3://reports/q1.txt -{Enter}");
   expect(screen.getByRole("log", { name: "Terminal output" })).toHaveTextContent("hello");
 });
+
+// Spec section 9: the flagship lab, start to finish, as a guest, doing literally what its hints say.
+it("a guest completes the flagship lab", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  const action = (label: string) => user.selectOptions(screen.getByLabelText("Action"), label);
+  const press = (name: string | RegExp) => user.click(screen.getByRole("button", { name }));
+
+  await press(/Let an EC2 instance read a private bucket/);
+  expect(screen.getByText("0 of 5 steps done.")).toBeInTheDocument();
+
+  await action("IAM · Create role");
+  await typeInto(user, screen.getByLabelText("Role name"), "my-role");
+  await press("Create role");
+  expect(screen.getByText("1 of 5 steps done.")).toBeInTheDocument();
+
+  await action("IAM · Inline policy");
+  await user.selectOptions(screen.getByLabelText("Role"), "my-role");
+  await typeInto(user, screen.getByLabelText("Policy name"), "read");
+  await press("Insert example");
+  await press("Save inline policy");
+  expect(screen.getByText("2 of 5 steps done.")).toBeInTheDocument();
+
+  await action("IAM · Create instance profile");
+  await typeInto(user, screen.getByLabelText("Profile name"), "my-profile");
+  await user.selectOptions(screen.getByLabelText("Role"), "my-role");
+  await press("Create profile");
+  expect(screen.getByText("3 of 5 steps done.")).toBeInTheDocument();
+
+  await action("EC2 · Launch instance");
+  await user.selectOptions(screen.getByLabelText("Instance profile"), "my-profile");
+  await press("Launch instance");
+  act(() => labStore.getState().tick(3));
+  expect(screen.getByText("5 of 5 steps done. Lab complete.")).toBeInTheDocument();
+  expect(screen.getByText("Let an EC2 instance read a private bucket / Complete")).toBeInTheDocument();
+});
