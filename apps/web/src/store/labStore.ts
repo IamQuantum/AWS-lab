@@ -19,6 +19,7 @@ type Active = LabRecord & {
 export type LabStore = Active & {
   records: Record<string, LabRecord>; // the labs not active now
   pickerOpen: boolean; // the left pane shows the lab list
+  saveProblem: boolean; // progress is not being saved
   epoch: number; // goes up whenever the workspace is replaced, so leftovers on screen can be dropped
   run(command: Omit<Command, "actor">): Result;
   tick(seconds: number): void;
@@ -56,6 +57,7 @@ export function createLabStore(initial: State = createState()) {
       ...activate(SANDBOX, { ...startRecord(SANDBOX), state: initial }),
       records: {},
       pickerOpen: true,
+      saveProblem: false,
       epoch: 0,
       run(command) {
         const result = execute(get().state, { ...command, actor: USER_ACTOR });
@@ -98,5 +100,5 @@ export const useLab = <T,>(select: (s: LabStore) => T): T => useStore(labStore, 
 
 // Tests: back to a fresh app, with this state in the sandbox.
 export function resetLab(state: State = createState()): void {
-  labStore.setState({ ...activate(SANDBOX, { ...startRecord(SANDBOX), state }), records: {}, pickerOpen: true, epoch: 0 });
+  labStore.setState({ ...activate(SANDBOX, { ...startRecord(SANDBOX), state }), records: {}, pickerOpen: true, saveProblem: false, epoch: 0 });
 }

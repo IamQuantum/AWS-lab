@@ -1,9 +1,13 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { labStore, resetLab } from "@/store/labStore";
 import { LabLayout } from "./LabLayout";
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  resetLab();
+});
 
 const renderLayout = () => render(<LabLayout steps={<div>STEPS</div>} diagram={<div>DIAGRAM</div>} tabs={<div>TABS</div>} />);
 
@@ -62,4 +66,18 @@ it("keyboard focus follows the collapse and expand buttons", async () => {
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Expand tutor pane" }));
   await userEvent.keyboard("{Enter}");
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Collapse tutor pane" }));
+});
+
+// 4b review fix 11: the notice sits in a live region that is always there, so its arrival is announced.
+it("says so when progress cannot be saved", () => {
+  renderLayout();
+  const text = "Progress can't be saved right now. Reload the page to try again.";
+  expect(screen.queryByText(text)).toBeNull();
+  act(() => labStore.setState({ saveProblem: true }));
+  expect(screen.getByText(text).closest("[aria-live=polite]")).not.toBeNull();
+});
+// 4b review fix 4: screen-reader-only text inside a scrolling pane must be held by the pane, or the whole page scrolls.
+it("a side pane holds its hidden text, so the page itself never scrolls", () => {
+  renderLayout();
+  expect(screen.getByText("STEPS").parentElement).toHaveClass("relative", "overflow-auto");
 });

@@ -35,8 +35,8 @@ function isUsable(id: string, value: unknown): value is LabRecord {
   }
 }
 
-// Never fails and never hangs: with storage blocked, broken or silent, the app opens with nothing saved.
-export async function loadRecords(): Promise<Record<string, LabRecord>> {
+// Never fails and never hangs. null means storage was blocked, broken or silent, so there may be work we could not see.
+export async function loadRecords(): Promise<Record<string, LabRecord> | null> {
   const read = inStore("readonly", (records) => Promise.all([done(records.getAllKeys()), done(records.getAll())]))
     .then(([keys, values]) => {
       const out: Record<string, LabRecord> = {};
@@ -47,28 +47,36 @@ export async function loadRecords(): Promise<Record<string, LabRecord>> {
       });
       return out;
     })
-    .catch(() => ({}));
-  return Promise.race([read, new Promise<Record<string, LabRecord>>((resolve) => setTimeout(() => resolve({}), GIVE_UP_MS))]);
+    .catch(() => null);
+  return Promise.race([read, new Promise<null>((resolve) => setTimeout(() => resolve(null), GIVE_UP_MS))]);
 }
 
-// Saving is a convenience: if it fails, the lab plays on and simply is not remembered.
-export async function saveRecord(id: string, record: LabRecord): Promise<void> {
+// Did it save? If not, the lab plays on and simply is not remembered.
+export async function saveRecord(id: string, record: LabRecord): Promise<boolean> {
   try {
     await inStore("readwrite", (records) => done(records.put(record, PREFIX + id)));
+    return true;
   } catch {
-    // ignore
+    return false;
   }
 }
 
-export function hydrate(store: Store, { [SANDBOX]: sandbox, ...records }: Record<string, LabRecord>): void {
+// Puts what was loaded into the app and keeps it saved from here on. After a failed load nothing is saved this visit:
+// a save would overwrite the work that could not be read.
+export function startSaving(store: Store, loaded: Record<string, LabRecord> | null): void {
+  if (!loaded) return store.setState({ saveProblem: true });
+  const { [SANDBOX]: sandbox, ...records } = loaded;
   store.setState({ ...(sandbox && activate(SANDBOX, sandbox)), records });
+  keepSaved(store);
 }
 
-// Saves the active lab when its work changes; the clock alone is not worth a write every second.
+// Saves the active lab when its work changes. Not for the clock alone (a write every second), nor for opening a lab:
+// nothing has changed yet, and another tab may have newer work.
 export function keepSaved(store: Store): () => void {
   return store.subscribe((now, before) => {
-    if (now.activeId === before.activeId && now.state.resources === before.state.resources &&
-      now.hints === before.hints && now.completed === before.completed) return;
-    void saveRecord(now.activeId, { state: now.state, hints: now.hints, completed: now.completed });
+    if (now.activeId !== before.activeId) return;
+    if (now.state.resources === before.state.resources && now.hints === before.hints && now.completed === before.completed) return;
+    void saveRecord(now.activeId, { state: now.state, hints: now.hints, completed: now.completed })
+      .then((ok) => store.setState({ saveProblem: !ok }));
   });
 }

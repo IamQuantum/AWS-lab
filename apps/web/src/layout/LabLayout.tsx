@@ -7,6 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { CollapsedRail } from "./CollapsedRail";
 import { NarrowNotice } from "./NarrowNotice";
 import { safeStorage } from "./safeStorage";
+import { SaveNotice } from "./SaveNotice";
 import { TopBar } from "./TopBar";
 
 const RAIL_PX = 40;
@@ -51,7 +52,8 @@ function SidePane(props: { id: string; name: string; side: "left" | "right"; def
               <CloseIcon aria-hidden />
             </Button>
           </header>
-          <div className="min-h-0 flex-1 overflow-auto p-3 text-text-secondary">{props.children}</div>
+          {/* relative: holds sr-only text, which would otherwise make the whole page scroll */}
+          <div className="relative min-h-0 flex-1 overflow-auto p-3 text-text-secondary">{props.children}</div>
         </section>
       )}
     </ResizablePanel>
@@ -65,6 +67,7 @@ export function LabLayout({ steps, diagram, tabs }: { steps: ReactNode; diagram:
     <TooltipProvider>
       <div className="flex h-screen flex-col bg-bg text-text">
         <NarrowNotice />
+        <SaveNotice />
         <TopBar />
         <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1" {...panes}>
           <SidePane id="steps" name="steps" side="left" defaultSize="20" minSize={200}>{steps}</SidePane>
