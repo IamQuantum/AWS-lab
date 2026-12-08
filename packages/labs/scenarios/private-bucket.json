@@ -1,0 +1,4 @@
+[
+  { "service": "s3", "action": "CreateBucket", "params": { "Bucket": "reports" } },
+  { "service": "s3", "action": "PutObject", "params": { "Bucket": "reports", "Key": "q1.txt", "Body": "Q1 revenue: 42" } }
+]

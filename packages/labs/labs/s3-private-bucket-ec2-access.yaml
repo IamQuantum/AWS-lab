@@ -1,0 +1,41 @@
+id: s3-private-bucket-ec2-access
+title: "Let an EC2 instance read a private bucket"
+brief: >-
+  Your team keeps reports in a private S3 bucket. Launch an EC2 instance that can read them,
+  without making the bucket public or storing any keys on the instance.
+difficulty: beginner
+concepts: [iam-roles, instance-profiles, least-privilege]
+startState: scenarios/private-bucket.json
+steps:
+  - id: create-role
+    instruction: "Create an IAM role that EC2 can assume."
+    check: { fn: roleTrustsService, args: ["ec2.amazonaws.com"] }
+    hints:
+      - "A role's trust policy says who may use the role. Which AWS service needs to use this one?"
+      - "In the Console tab, choose IAM · Create role. The trust policy is already filled in for EC2, so the role only needs a name."
+  - id: grant-read
+    instruction: "Give that role permission to read objects in the reports bucket."
+    check: { fn: roleCanRead, args: ["ec2.amazonaws.com", "reports", "q1.txt"] }
+    hints:
+      - "A new role can do nothing at all. Which S3 action reads an object, and which ARN covers the objects inside a bucket?"
+      - "The action is s3:GetObject. The resource is arn:aws:s3:::reports/* because the /* means the objects, not the bucket itself."
+      - "In the Console tab, choose IAM · Inline policy, pick your role, and use Insert example."
+  - id: create-profile
+    instruction: "Put the role in an instance profile, so an instance can use it."
+    check: { fn: profileCanRead, args: ["ec2.amazonaws.com", "reports", "q1.txt"] }
+    hints:
+      - "EC2 does not take a role directly. It takes a small container that holds one role."
+      - "In the Console tab, choose IAM · Create instance profile, give it a name, and pick your role."
+  - id: launch
+    instruction: "Launch an instance with that profile and wait for it to run."
+    check: { fn: instanceCanRead, args: ["reports", "q1.txt"] }
+    hints:
+      - "An instance only gets the role if it is launched with the profile. A new instance takes about 3 seconds to start."
+      - "In the Console tab, choose EC2 · Launch instance and pick your instance profile. Then try aws s3 cp s3://reports/q1.txt - in the Terminal tab."
+  - id: least-privilege
+    instruction: "Check your work: the instance should only be able to read, and the bucket should still be private."
+    check: { fn: instanceCanOnlyRead, args: ["reports", "q1.txt"] }
+    hints:
+      - "Look at the lines in the diagram. Can the instance do more than read? Can the internet reach the bucket?"
+      - "If the instance can write, replace s3:* with s3:GetObject in the role's policy. If the internet can read, turn Public Access Block back on."
+goal: { fn: instanceCanOnlyRead, args: ["reports", "q1.txt"] }
