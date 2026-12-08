@@ -19,3 +19,4 @@ export { instanceArn, securityGroupArn } from "./services/ec2/arn";
 export { getInstance, getSecurityGroup, isLive } from "./services/ec2/lookup";
 export { cidrContains } from "./util/cidr";
 export { bucketArn, bucketId, objectArn, objectId } from "./services/s3/arn";
+export { checkProblem, runCheck, type CheckRef } from "./checks";
