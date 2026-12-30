@@ -1,6 +1,6 @@
 # AWS Lab tutor service
 
-`POST /tutor` gives a learner a short, Socratic reply from Claude about the lab they are in. It checks the learner's sign-in token, the request, how often they ask and how much they have spent today, then asks Claude once and returns the reply. It stores nothing: no conversations, no user data. Design: `docs/superpowers/specs/2026-11-10-aws-lab-design.md`, section 6.
+`POST /tutor` gives a learner a short, Socratic reply from Claude about the lab they are in. It checks the learner's sign-in token, the request, how often they ask and how much they have spent today, then asks Claude once and returns the reply. It stores nothing: no conversations, no user data.
 
 ## Run the tests
 

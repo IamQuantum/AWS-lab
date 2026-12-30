@@ -50,7 +50,7 @@ describe("design tokens", () => {
     expect(contrast("#FFFFFF", readTokens()["action"])).toBeGreaterThanOrEqual(4.5);
   });
 
-  // Audit A10: MASTER.md sets 12px as the smallest text.
+  // 12px is the smallest text size in the app.
   it("has no arbitrary text size below 12px", () => {
     const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
       e.isDirectory() ? files(join(dir, e.name)) : /\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []);

@@ -1,5 +1,5 @@
 /* Design tokens: the only file in the app with raw colour values.
-   Source of truth: design-system/aws-lab/MASTER.md. Dark only in v1. */
+   Dark only in v1. */
 :root {
   --color-bg: #141312;
   --color-panel: #1A1918;
